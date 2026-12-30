@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capsule Bar: a better top bar and dock for GNOME</title>
+<meta name="description" content="Capsule Bar gives GNOME a new top bar, a matching dock and quick access to everything. Free and open source. Install it with one line.">
+<meta property="og:title" content="Capsule Bar"><meta property="og:description" content="A better top bar and dock for GNOME. Install it with one line."><meta property="og:image" content="https://nishadcptn.github.io/capsule-bar/desktop.png"><meta property="og:url" content="https://nishadcptn.github.io/capsule-bar/"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="site.css"><script type="module" src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="desk home">
+<div id="bar"></div><div id="dock" class="dockat" data-d="bottom"></div>
+<main class="win hello" id="main"><div class="tb">Capsule Bar</div><div class="b">
+<h1>Your desktop, with a better top bar.</h1>
+<p>Capsule Bar gives GNOME a new bar, a matching dock and quick access to everything. It’s free and open source.</p>
+<div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh</code><button data-copy>Copy</button></div>
+<p class="note">Paste that line into a terminal, then log out and back in. It needs GNOME 50, which Ubuntu 26.04 has.</p>
+</div></main>
+<div class="win ctl"><div class="tb">Try it here</div><div class="b">
+<fieldset><legend>Look</legend><div class="seg" data-k="look"><button data-v="clear">Clear</button><button data-v="glass">Glass</button><button data-v="capsules">Capsules</button></div></fieldset>
+<fieldset><legend>Dock</legend><div class="seg" data-k="dock"><button data-v="side">Side</button><button data-v="bottom">Bottom</button><button data-v="bar">In the bar</button></div></fieldset>
+<fieldset style="margin:0"><legend>Accent color</legend><div class="sw" data-k="accent"><button data-v="#e95420" style="--c:#e95420" aria-label="Orange"></button><button data-v="#2190a4" style="--c:#2190a4" aria-label="Teal"></button><button data-v="#3584e4" style="--c:#3584e4" aria-label="Blue"></button><button data-v="#9141ac" style="--c:#9141ac" aria-label="Purple"></button><button data-v="#d56199" style="--c:#d56199" aria-label="Pink"></button></div></fieldset>
+</div></div>
+</div>
+
+<section class="part"><div class="in wide"><div><h2>Click anything to see more.</h2><p>Each item opens a small panel under it: what’s using your memory, which Wi-Fi you’re on, today’s events, or the power buttons. Try it on the bar above.</p></div><div class="stage pops" style="--c:var(--rose)" id="pops"></div></div></section>
+<section class="part"><div class="in wide r"><div class="stage pops" style="--c:var(--butter);padding-block:90px" id="find"></div><div><h2>Or just type.</h2><p>Press Super+Shift+Space to open apps, switch windows, change settings, do sums and run your own commands.</p></div></div></section>
+<section class="part"><div class="in"><h2>Put what you need in the bar.</h2><ul class="wall" id="wall"></ul></div></section>
+<section class="part"><div class="in"><h2>Your dock, four ways.</h2><ul class="docks" id="docks"></ul></div></section>
+<section class="part"><div class="in"><h2>32 themes to try right here.</h2><div class="tiles" id="some" style="margin-top:42px"></div><a class="link" href="themes.html">Try all 32 themes</a></div></section>
+<section class="part"><div class="in wide"><div><h2>Any script can be a widget.</h2><p>If it prints text, it can live in your bar. This one shows how full your disk is, and checks again every minute.</p></div><pre>{
+  "id": "disk-used",
+  "type": "script",
+  "position": "right",
+  "interval": 60,
+  "command": "df -h / | awk 'NR==2 {print $5}'"
+}</pre></div></section>
+<section class="part"><div class="in wide r"><img src="settings-window.png" width="832" height="624" loading="lazy" alt="The Dock page in Capsule Bar’s settings window" style="width:100%;height:auto;border-radius:22px"><div><h2>Settings you can click, or a file you can edit.</h2><p>Change looks, docks and widgets in a normal window. Prefer text? It’s all in one JSON file that reloads when you save. If you make a mistake, the last working bar stays.</p></div></div></section>
+<section class="part"><div class="in"><h2>Good to know</h2><div class="know">
+<div><h3>It’s easy to undo</h3><p>Turn it off, and GNOME’s panel and your original dock settings come back.</p></div>
+<div><h3>It’s an early version</h3><p>It’s been tested on Ubuntu 26.04 with GNOME 50. Expect rough edges, and please <a href="https://github.com/nishadcptn/capsule-bar/issues">report them</a>.</p></div>
+<div><h3>App menus vary</h3><p>Some apps don’t share their menus with the desktop, so those get a basic one.</p></div>
+<div><h3>It’s open source</h3><p>MIT licensed. Read the code, change it, or add a theme on <a href="https://github.com/nishadcptn/capsule-bar">GitHub</a>.</p></div>
+</div></div></section>
+<section class="get" id="install"><div class="in"><h2>Install it with one line.</h2>
+<div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh</code><button data-copy>Copy</button></div>
+<p>Then log out and back in. It doesn’t need sudo, and running it again updates Capsule Bar.</p>
+<details><summary>Remove it, or install by hand</summary>
+<p>To remove it and get your old panel and dock back:</p><div class="cmd" style="margin-top:14px"><code>curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh -s -- --uninstall</code><button data-copy>Copy</button></div>
+<p>Rather not run a script from the internet? <a href="https://github.com/nishadcptn/capsule-bar/blob/master/get.sh">Read it first</a>, or follow the <a href="https://github.com/nishadcptn/capsule-bar#install">manual steps</a>.</p></details>
+<div class="fine"><span><a href="https://github.com/nishadcptn/capsule-bar">Capsule Bar on GitHub</a></span><span>Inspired by <a href="https://stablebar.app/">StableBar</a> for macOS. Not affiliated with StableBar or GNOME.</span></div>
+</div></section>
+</body>
+</html>
