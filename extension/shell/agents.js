@@ -19,7 +19,7 @@ export class AgentDesk extends AgentStore {
     asks(agent, raw, meta, call) {
         const no = () => call.return_value(new GLib.Variant('(s)', [''])); let r = null, j, m = {}; try { j = JSON.parse(raw); r = readRequest(agent, j); m = JSON.parse(meta); } catch { /* not for us */ }
         const {app} = this; if (!r || this.requests.length >= 20 || !agentOptions(app.config).on || !app.bars.some(b => b.actor.visible && b.views.some(v => v.widget.type === 'agents'))) { no(); return; }
-        const here = Array.isArray(m.pids) && m.pids.includes(global.display.focus_window?.get_pid()); if (agent === 'codex' && (here || !r.answerable)) { no(); return; }
+        const here = !agentOptions(app.config).always && Array.isArray(m.pids) && m.pids.includes(global.display.focus_window?.get_pid()); if (agent === 'codex' && (here || !r.answerable)) { no(); return; }
         const q = {...r, id: ++this._n, at: Date.now(), call}; this.requests.push(q); this._session(agent, r.session, r.cwd, m.pid, true, j.transcript_path);
         q.watch = Gio.bus_watch_name(Gio.BusType.SESSION, call.get_sender(), 0, null, () => this._drop(q)); if (agent === 'codex') q.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, CODEX_WAIT, () => { q.timer = 0; this.answer(q, null); return GLib.SOURCE_REMOVE; });
         this.emit(); if (!here) q.note = app.notify(`${AGENTS[agent]} wants to ${r.wants}`, r.cwd ? `In ${home(r.cwd)}` : '', {run: () => this.open(q.id)}); q.note?.connect('destroy', () => { q.note = null; });

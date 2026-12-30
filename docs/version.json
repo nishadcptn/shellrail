@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.9.1",
+      "notes": [
+        "Claude and Codex can ask in the bar even when their window is in use, for apps like Orca",
+        "Turn it on in Bar Settings, on the Ask page"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 422310,
+      "sha256": "65af54ed2db6429bfd64d5ec57eb1e93cb500169f87ee57e1911b7f2e8d58038",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.9.1/shellrail.zip"
+    },
+    {
       "version": "0.9.0",
       "notes": [
         "Allow or deny what Claude Code and Codex ask, right from the bar",

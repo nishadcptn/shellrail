@@ -31,7 +31,7 @@ export function answeredIn(lines, tool, input, s) {
     for (const l of lines) { if (!l.includes('tool_use') && !l.includes('tool_result')) continue; let c; try { c = JSON.parse(l).message?.content; } catch { continue; } if (!Array.isArray(c)) continue; for (const x of c) { if (x?.type === 'tool_use' && x.name === tool && JSON.stringify(key(x.input)) === want) { s.id = x.id; s.done = false; } else if (x?.type === 'tool_result' && s.id && x.tool_use_id === s.id) s.done = true; } } return !!s.done;
 }
 
-export const agentOptions = config => { const a = config.gnome?.agents ?? {}; return {on: a.on === true, working: a.working !== false}; };
+export const agentOptions = config => { const a = config.gnome?.agents ?? {}; return {on: a.on === true, working: a.working !== false, always: a.always === true}; };
 /** Its place in the bar: before the clock, colored while something waits. */
 export function withAgents(config) {
     if (!agentOptions(config).on) return config; const accent = config.tokens?.accent ?? config.defaults?.accent ?? '#0a84ff', c = parseColor(accent, 'dark'), waiting = {background: accent, foreground: c && luminance(c) > 0.6 ? '#1c1c1f' : '#ffffff', fontWeight: 'bold', cornerRadius: config.groupDefaults?.cornerRadius ?? 10};
