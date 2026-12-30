@@ -1,0 +1,9 @@
+{
+  "uuid": "gnome-stable-bar@local",
+  "name": "GNOME Stable Bar",
+  "description": "A native, configurable bar for GNOME with themes, widgets, popups, a command palette and a shelf. An independent implementation inspired by StableBar for macOS.",
+  "shell-version": ["48", "49", "50"],
+  "settings-schema": "org.gnome.shell.extensions.gnome-stable-bar",
+  "version-name": "0.1.0",
+  "url": ""
+}

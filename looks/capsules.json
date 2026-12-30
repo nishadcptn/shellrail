@@ -1,0 +1,207 @@
+{
+  "widgets": [
+    {
+      "id": "system-menu",
+      "type": "appleMenu",
+      "position": "left"
+    },
+    {
+      "id": "workspaces",
+      "type": "workspaces",
+      "position": "left"
+    },
+    {
+      "id": "app-menu",
+      "type": "appMenu",
+      "position": "left"
+    },
+    {
+      "id": "calendar",
+      "type": "calendar",
+      "position": "center",
+      "details": true,
+      "hideWhenIdle": true
+    },
+    {
+      "id": "music",
+      "type": "nowPlaying",
+      "position": "center",
+      "details": true
+    },
+    {
+      "id": "menu-bar-items",
+      "type": "menuBarItems",
+      "position": "right"
+    },
+    {
+      "id": "system",
+      "type": "system",
+      "position": "right",
+      "details": true
+    },
+    {
+      "id": "wifi",
+      "type": "wifi",
+      "position": "right",
+      "details": true,
+      "style": {
+        "paddingHorizontal": 6
+      }
+    },
+    {
+      "id": "sound",
+      "type": "audio",
+      "position": "right",
+      "details": true,
+      "style": {
+        "paddingHorizontal": 6
+      }
+    },
+    {
+      "id": "battery",
+      "type": "battery",
+      "position": "right",
+      "details": true,
+      "style": {
+        "paddingHorizontal": 6
+      },
+      "rules": [
+        {
+          "when": {
+            "value": "percent",
+            "below": 0.1
+          },
+          "state": "critical"
+        },
+        {
+          "when": {
+            "value": "percent",
+            "below": 0.2
+          },
+          "state": "warning"
+        }
+      ]
+    },
+    {
+      "id": "quick-toggles",
+      "type": "quickToggles",
+      "position": "right",
+      "style": {
+        "paddingHorizontal": 6
+      }
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "position": "right",
+      "format": "EEE d MMM  HH:mm",
+      "details": true
+    }
+  ],
+  "commandPalette": {
+    "enabled": true,
+    "hotkey": "super+shift+space"
+  },
+  "theme": {
+    "id": "clear"
+  },
+  "bar": {
+    "height": 42,
+    "inset": 8,
+    "spacing": 6
+  },
+  "groups": {
+    "left": {
+      "members": [
+        {
+          "type": "appleMenu"
+        },
+        {
+          "type": "workspaces"
+        },
+        {
+          "type": "appMenu"
+        },
+        {
+          "type": "activeApp"
+        }
+      ]
+    },
+    "center": {
+      "members": [
+        {
+          "type": "calendar"
+        },
+        {
+          "type": "nowPlaying"
+        },
+        {
+          "type": "later"
+        },
+        {
+          "type": "dock"
+        }
+      ]
+    },
+    "system": {
+      "members": [
+        {
+          "type": "menuBarItems"
+        },
+        {
+          "type": "system"
+        },
+        {
+          "type": "network"
+        },
+        {
+          "type": "disk"
+        }
+      ]
+    },
+    "status": {
+      "members": [
+        {
+          "type": "wifi"
+        },
+        {
+          "type": "bluetooth"
+        },
+        {
+          "type": "audio"
+        },
+        {
+          "type": "microphone"
+        },
+        {
+          "type": "battery"
+        },
+        {
+          "type": "quickToggles"
+        }
+      ]
+    },
+    "time": {
+      "members": [
+        {
+          "type": "clock"
+        }
+      ]
+    }
+  },
+  "groupDefaults": {
+    "background": {
+      "light": "#ffffffcc",
+      "dark": "#26262acc"
+    },
+    "borderColor": {
+      "light": "#0000001a",
+      "dark": "#ffffff1f"
+    },
+    "borderWidth": 1,
+    "cornerRadius": 15,
+    "paddingHorizontal": 4,
+    "paddingVertical": 1,
+    "spacing": 0
+  }
+}

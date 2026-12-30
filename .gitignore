@@ -1,0 +1,7 @@
+# Built when installing
+gschemas.compiled
+
+# Preview screenshots: they can show personal details such as the Wi-Fi name
+looks/**/*.png
+
+node_modules/

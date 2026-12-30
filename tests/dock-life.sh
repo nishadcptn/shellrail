@@ -1,0 +1,13 @@
+D=org.gnome.shell.extensions.dash-to-dock; F=$BOX/config/gnome-stable-bar/config.json; gsettings set org.gnome.shell favorite-apps "$FAVS"; gsettings set $D dash-max-icon-size 40; gsettings set $D extend-height true; gsettings set $D dock-fixed true
+snap() { for k in dock-position extend-height dash-max-icon-size dock-fixed autohide intellihide show-show-apps-button show-mounts show-trash custom-theme-customize-running-dots custom-theme-running-dots-color; do gsettings get $D $k; done | tr '\n' ' '; }
+gnome-extensions enable ubuntu-dock@ubuntu.com; sleep 1.2; gnome-text-editor >/dev/null 2>&1 & nautilus >/dev/null 2>&1 & sleep 2.5; A0=$(snap); echo "original: $A0"
+dock() { python3 -I -c "import json,sys;p=sys.argv[1];j=json.load(open(p));j['gnome']={'dock':json.loads(sys.argv[2])};json.dump(j,open(p,'w'),indent=1)" $F "$1"; sleep 2.2; }
+info() { sh_eval "{const w=Main.layoutManager.getWorkAreaForMonitor(0);JSON.stringify([Main.uiGroup.get_children().filter(a=>a.name==='dashtodockContainer').map(a=>a.visible),[w.x,w.y,w.width,w.height],$APP.bars[0].groups.map(g=>g.panel.actor.height)])}"; }
+sh_eval "Main.messageTray.getSources().forEach(x=>x.destroy());1" >/dev/null
+sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null
+dock '{"style":"bottom","hide":"windows"}'; echo "hide when needed: $(snap)"; sh_eval "global.display.focus_window.maximize();1" >/dev/null; sleep 1.2; echo "maximized: $(sh_eval "{const r=global.display.focus_window.get_frame_rect();JSON.stringify([r.y,r.height])}")"; shot hide
+B=$(snap); sh_eval "Main.sessionMode.pushMode('unlock-dialog');1" >/dev/null; sleep 1; [ "$(snap)" = "$B" ] && echo "locked: dock settings stay put" || echo "LOCK CHANGED: $(snap)"; echo "bar off while locked: $(gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/StableBar --method org.gnome.Shell.Extensions.StableBar.Status 2>&1 | head -c 50)"
+sh_eval "Main.sessionMode.popMode('unlock-dialog');1" >/dev/null; sleep 1.5; echo "unlocked: $(bar --status | head -c 60)"; dock '{"style":"ubuntu"}'; [ "$(snap)" = "$A0" ] && echo "restored exactly after lock" || echo "NOT RESTORED $(snap)"
+dock '{"style":"bar"}'; info; P() { sh_eval "{const v=$APP.bars[0].views.find(v=>v.widget.type==='dock').special.actor.get_children()[$1];const [x,y]=v.get_transformed_position();global.sbClick(x+10,y+10,$2);v.accessible_name}"; sleep 1.2; }
+W() { sh_eval "JSON.stringify([global.display.focus_window?.title ?? null, global.get_window_actors().length])"; }
+echo "click Files: $(P 0 1) $(W)"; echo "click again minimizes: $(P 0 1) $(W)"; P 0 3 >/dev/null; shot menu; sh_eval "global.sbKey('Escape')" >/dev/null; sleep .5; for i in 1 2 3; do bar --reload >/dev/null; sleep .4; done; dock '{"style":"side"}'; info

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Command line for the running bar.
+call() { m=$1; shift; gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/StableBar --method "org.gnome.Shell.Extensions.StableBar.$m" "$@"; }
+quote() { printf '%s' "$1" | sed "s/\\\\/\\\\\\\\/g; s/'/\\\\'/g"; }
+here=$(dirname "$(readlink -f "$0")")
+case "$1" in
+  --trigger) [ -n "$2" ] || { echo "--trigger needs an event name" >&2; exit 2; }; n=$2; shift 2; d=''; for a in "$@"; do d="$d'$(quote "${a%%=*}")': '$(quote "${a#*=}")', "; done; call Trigger "$n" "@a{ss} {${d%, }}" >/dev/null ;;
+  --refresh) call Refresh "$2" ;;
+  --popup) call Popup "$2" ;;
+  --palette) call Palette >/dev/null ;;
+  --reload) call Reload ;;
+  --later) shift; call Later "$*" >/dev/null ;;
+  --agent) call Agent "$2" "$3" "${4:-}" ;;
+  --query|--status) call Status ;;
+  --validate) exec gjs -m "$here/../apps/validate.js" "${2:-${XDG_CONFIG_HOME:-$HOME/.config}/gnome-stable-bar/config.json}" ;;
+  *) echo "Usage: stable-bar --trigger EVENT [KEY=VALUE…] | --refresh ID | --popup ID | --palette | --reload | --status
+       stable-bar --later TEXT | --agent ID working|waiting|done|ended [TITLE] | --validate [FILE]"; [ "$1" = --help ] || exit 2 ;;
+esac

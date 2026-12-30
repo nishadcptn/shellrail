@@ -1,0 +1,1 @@
+sleep 1; gnome-text-editor >/dev/null 2>&1 & sleep 1; gjs -m $ROOT/tests/mpris.js >/dev/null 2>&1 & sleep 3; sh_eval "global.display.focus_window?.move_resize_frame(false,560,330,800,480);1" >/dev/null; sleep .6; shot look; bar --status | grep -o "app-menu[^}]*"; bar --popup system >/dev/null; sleep 1.5; shot system
