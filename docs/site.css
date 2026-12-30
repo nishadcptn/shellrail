@@ -4,7 +4,7 @@
 *{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--sky);color:var(--plum);font:400 18px/1.5 "Ubuntu Sans",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}a{color:inherit}ul{padding:0;list-style:none}img{max-width:100%;display:block}
 :focus-visible{outline:3px solid #2f62d9;outline-offset:3px}.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:60px;background:#fff;padding:10px 16px;z-index:9}
-h1,h2{font-weight:700;letter-spacing:-.03em;line-height:1.04;text-wrap:balance}h2{font-size:clamp(33px,4vw,56px);max-width:16ch}h3{font-size:20px;font-weight:700}.in{max-width:1260px;margin:auto;padding:0 32px}
+h1:not(.tb),h2{font-weight:700;letter-spacing:-.03em;line-height:1.04;text-wrap:balance}h2{font-size:clamp(33px,4vw,56px);max-width:16ch}h3{font-size:20px;font-weight:700}.in{max-width:1260px;margin:auto;padding:0 32px}
 svg.i{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 
 /* the bar: colors, sizes and shapes come from the real theme files */
@@ -37,10 +37,10 @@ pre{background:#1d1026;color:#fff;border-radius:18px;padding:24px 26px;font:500 
 
 /* themes page */
 .nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-weight:600}.nav a{text-decoration:none}.nav div{display:flex;gap:26px}.nav .br{display:flex;gap:10px;align-items:center;font-weight:700;font-size:20px}.nav img{width:30px}
-.try{position:sticky;top:0;z-index:8;height:392px;box-shadow:0 14px 30px -18px #1a0f2199}.try .win{position:absolute;left:max(32px,calc(50vw - 598px));top:84px;width:min(520px,calc(100vw - 390px));z-index:2}.try .b{padding:22px 26px 24px}.try h1{font-size:38px}.try p{margin:8px 0 16px;font-size:17px;min-height:4.5em}.try .seg{width:220px}.try .popat{right:max(12px,calc(50vw - 598px))}.how{margin:34px 0 26px;font-size:19px;max-width:70ch}
+.try{position:sticky;top:0;z-index:8;height:392px;box-shadow:0 14px 30px -18px #1a0f2199}.try .win{position:absolute;left:max(32px,calc(50vw - 598px));top:84px;width:min(520px,calc(100vw - 390px));z-index:2}.try .b{padding:22px 26px 24px}.try h2{font-size:38px}.try p{margin:8px 0 16px;font-size:17px;min-height:4.5em}.try .seg{width:220px}.try .popat{right:max(12px,calc(50vw - 598px))}.how{margin:34px 0 26px;font-size:19px;max-width:70ch}
 
 @media(max-width:900px){.home{height:auto;min-height:0;padding-bottom:100px}.home .win{position:relative;left:auto;right:auto;top:auto;width:auto;margin:22px 16px 0}.hello .b{padding:24px 22px}.cmd{flex-direction:column}.cmd button{padding:13px}.wide,.wide.r{grid-template-columns:1fr;gap:28px}.wide.r>.stage,.wide.r>pre{order:2}.docks,.know{grid-template-columns:1fr 1fr}.know{gap:26px}.dockat[data-d=side] .dk{left:8px}.part{padding-top:76px}.in{padding:0 18px}.wall li{height:44px;padding:0 16px;font-size:16px}.get{margin-top:80px;padding-top:66px}}
-@media(max-width:760px){.cb .hide{display:none}.cb:not(.sm){padding-left:6px!important;padding-right:6px!important}.try{height:300px}.try .win{left:14px;right:14px;width:auto;top:66px}.try .b{padding:14px 18px 16px}.try .tb,.try .popat[data-auto]{display:none}.try h1{font-size:28px}.try p{font-size:15px;min-height:6em;margin-bottom:10px}.nav div a:first-child{display:none}}
+@media(max-width:760px){.cb .hide{display:none}.cb:not(.sm){padding-left:6px!important;padding-right:6px!important}.try{height:300px}.try .win{left:14px;right:14px;width:auto;top:66px}.try .b{padding:14px 18px 16px}.try .tb{position:absolute;clip-path:inset(50%);width:1px;height:1px}.try .popat[data-auto]{display:none}.try h2{font-size:28px}.try p{font-size:15px;min-height:6em;margin-bottom:10px}.nav div a:first-child{display:none}}
 @media(max-width:560px){.know{grid-template-columns:1fr}.docks{gap:16px}.docks .stage{height:140px}.docks .dk{zoom:.38}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .priv{margin-top:18px;font-size:15px;color:#ffffffc9}

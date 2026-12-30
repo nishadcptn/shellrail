@@ -45,9 +45,9 @@ function home() {
 function themes() {
     const scene = $('.try'), S = {id: 'synthwave', mode: 'dark'}, now = () => THEMES.find(t => t.id === S.id), pops = live(scene, () => now()[S.mode]);
     const list = () => { $('#all').innerHTML = THEMES.map(t => `<button class="tile" data-id="${t.id}" aria-pressed="${t.id === S.id}">${tile(t, S.mode === 'dark')}</button>`).join(''); };
-    const draw = () => { const t = now(), was = pops.current() ?? 'quick'; $('#bar').innerHTML = bar(t[S.mode], {live: true, mid: true}); $('#name').textContent = t.name; $('#about').textContent = t.about; press($('.seg'), S.mode); $$('.tile').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === S.id))); pops.open(was, true); document.title = `${t.name}: Capsule Bar themes`; };
+    const draw = () => { const t = now(), was = pops.current() ?? 'quick'; $('#bar').innerHTML = bar(t[S.mode], {live: true, mid: true}); $('#name').textContent = t.name; $('#about').textContent = t.about; press($('.seg'), S.mode); $$('.tile').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === S.id))); pops.open(was, true); if (location.hash) document.title = `${t.name} theme for GNOME | Capsule Bar`; };
     const pick = id => { if (THEMES.some(t => t.id === id)) { S.id = id; draw(); } }; $('.seg').addEventListener('click', e => { if (e.target.dataset.v) { S.mode = e.target.dataset.v; list(); draw(); } });
-    $('#all').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { pick(b.dataset.id); track('theme_tried', {theme: b.dataset.id, mode: S.mode}); history.replaceState(null, '', `#${b.dataset.id}`); } }); addEventListener('hashchange', () => pick(location.hash.slice(1)));
+    $('#all').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) { history.replaceState(null, '', `#${b.dataset.id}`); pick(b.dataset.id); track('theme_tried', {theme: b.dataset.id, mode: S.mode}); } }); addEventListener('hashchange', () => pick(location.hash.slice(1)));
     if (THEMES.some(t => t.id === location.hash.slice(1))) S.id = location.hash.slice(1); list(); draw();
 }
 if (document.body.dataset.page === 'themes') themes(); else home();

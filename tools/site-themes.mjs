@@ -32,3 +32,6 @@ const themes = fs.readdirSync(`${root}themes`).filter(d => fs.existsSync(`${root
 const looks = Object.fromEntries(LOOKS.map(l => { const c = structuredClone(base); return [l.id, both(applyLook(c, l))]; }));
 fs.writeFileSync(new URL('../docs/themes.js', import.meta.url), `// Made by tools/site-themes.mjs from extension/themes. Don't edit.\nexport const LOOKS = ${JSON.stringify(looks)};\nexport const THEMES = ${JSON.stringify(themes)};\n`);
 console.log(themes.length, 'themes,', Object.keys(looks).join(' '), fs.statSync(new URL('../docs/themes.js', import.meta.url)).size, 'bytes');
+// The same list as plain HTML, for search engines and browsers without JavaScript; the page replaces it with live previews.
+const page = new URL('../docs/themes.html', import.meta.url), esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace(/<!-- themes -->[\s\S]*<!-- \/themes -->/, () => `<!-- themes -->\n${themes.map(t => `<article id="${t.id}"><h3>${esc(t.name)}</h3><p>${esc(t.about)}</p></article>`).join('\n')}\n<!-- /themes -->`));

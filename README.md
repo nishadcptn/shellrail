@@ -2,6 +2,8 @@
 
 A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and a command palette.
 
+**[See the website](https://nishadcptn.github.io/capsule-bar/)**, or [try all 32 themes in your browser](https://nishadcptn.github.io/capsule-bar/themes.html).
+
 ![Capsule Bar with the Capsules look and the bottom dock](docs/desktop.png)
 
 > **Early version.** Tested on Ubuntu 26.04 with GNOME 50 on Wayland. Expect rough edges, and please report them.

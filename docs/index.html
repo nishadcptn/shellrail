@@ -2,9 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Capsule Bar: a better top bar and dock for GNOME</title>
-<meta name="description" content="Capsule Bar gives GNOME a new top bar, a matching dock and quick access to everything. Free and open source. Install it with one line.">
-<meta property="og:title" content="Capsule Bar"><meta property="og:description" content="A better top bar and dock for GNOME. Install it with one line."><meta property="og:image" content="https://nishadcptn.github.io/capsule-bar/desktop.png"><meta property="og:url" content="https://nishadcptn.github.io/capsule-bar/"><meta name="twitter:card" content="summary_large_image">
+<title>Capsule Bar: a custom top bar and dock for GNOME</title>
+<meta name="description" content="Capsule Bar is a free, open source GNOME Shell extension that gives Ubuntu a customizable top bar and matching dock, with 32 themes. Install it with one line.">
+<link rel="canonical" href="https://nishadcptn.github.io/capsule-bar/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Capsule Bar"><meta property="og:title" content="Capsule Bar: a custom top bar and dock for GNOME"><meta property="og:description" content="Capsule Bar is a free, open source GNOME Shell extension that gives Ubuntu a customizable top bar and matching dock, with 32 themes. Install it with one line."><meta property="og:url" content="https://nishadcptn.github.io/capsule-bar/">
+<meta property="og:image" content="https://nishadcptn.github.io/capsule-bar/social.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A desktop with Capsule Bar’s top bar and dock">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1f6f78">
+<link rel="preload" href="fonts/UbuntuSans.woff2" as="font" type="font/woff2" crossorigin><link rel="modulepreload" href="themes.js"><link rel="modulepreload" href="analytics.js">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Capsule Bar", "description": "Capsule Bar is a free, open source GNOME Shell extension that gives Ubuntu a customizable top bar and matching dock, with 32 themes. Install it with one line.", "url": "https://nishadcptn.github.io/capsule-bar/", "image": "https://nishadcptn.github.io/capsule-bar/social.png", "screenshot": "https://nishadcptn.github.io/capsule-bar/desktop.png", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux with GNOME 50", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://github.com/nishadcptn/capsule-bar/blob/master/LICENSE", "downloadUrl": "https://github.com/nishadcptn/capsule-bar/releases", "sameAs": "https://github.com/nishadcptn/capsule-bar"}</script>
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="site.css"><script type="module" src="site.js"></script>
 </head>
 <body>
@@ -26,7 +31,7 @@
 
 <section class="part"><div class="in wide"><div><h2>Click anything to see more.</h2><p>Each item opens a small panel under it: what’s using your memory, which Wi-Fi you’re on, today’s events, or the power buttons. Try it on the bar above.</p></div><div class="stage pops" style="--c:var(--rose)" id="pops"></div></div></section>
 <section class="part"><div class="in wide r"><div class="stage pops" style="--c:var(--butter);padding-block:90px" id="find"></div><div><h2>Or just type.</h2><p>Press Super+Shift+Space to open apps, switch windows, change settings, do sums and run your own commands.</p></div></div></section>
-<section class="part"><div class="in"><h2>Put what you need in the bar.</h2><ul class="wall" id="wall"></ul></div></section>
+<section class="part"><div class="in"><h2>Put what you need in the bar.</h2><ul class="wall" id="wall"><li>Workspaces</li><li>App menus</li><li>CPU and memory</li><li>Wi-Fi and Bluetooth</li><li>Sound and microphone</li><li>Battery</li><li>Now playing</li><li>Clock and calendar</li><li>Reminders</li><li>Quick toggles</li><li>File shelf</li><li>Pinned apps</li><li>Your own scripts</li><li>Power controls</li></ul></div></section>
 <section class="part"><div class="in"><h2>Your dock, four ways.</h2><ul class="docks" id="docks"></ul></div></section>
 <section class="part"><div class="in"><h2>32 themes to try right here.</h2><div class="tiles" id="some" style="margin-top:42px"></div><a class="link" href="themes.html">Try all 32 themes</a></div></section>
 <section class="part"><div class="in wide"><div><h2>Any script can be a widget.</h2><p>If it prints text, it can live in your bar. This one shows how full your disk is, and checks again every minute.</p></div><pre>{
