@@ -23,6 +23,7 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
 - **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.
 - **Settings window** for everything, or a JSON file that reloads when you save it.
+- **Updates from the bar:** a dot on the logo menu, a button or a notification tells you about a new version, and one click installs it. Nothing is downloaded until you press Update.
 - **Easy to undo:** turning it off brings back GNOME's panel and your original dock settings.
 
 | Widget Store | Make your own widget |
@@ -39,7 +40,9 @@ You need GNOME 50. Run this, then log out and back in:
 
     curl -fsSL https://shellrail.space/get.sh | sh
 
-It downloads the latest [release](https://github.com/nishadcptn/shellrail/releases), installs it for your user without `sudo`, and turns it on. Run the same line again to update. You can [read the script](get.sh) first.
+It downloads the latest [release](https://github.com/nishadcptn/shellrail/releases), installs it for your user without `sudo`, and turns it on. You can [read the script](get.sh) first.
+
+To update, choose **Update** in the logo menu when a dot appears on it, or run the same line again. On 0.5.0 or older, run the line once more to get this. Shellrail looks for a new version once a day by downloading [one small file](https://shellrail.space/version.json). It sends nothing about you, and you can turn it off in **Bar Settings → Behavior**.
 
 To remove it and bring back GNOME's panel and your original dock:
 
@@ -84,7 +87,7 @@ Either way, log out and back in, then turn it on:
     npm test
     tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
-The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files, and `tests/install.sh` tests installing them.
+The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files and fills in `docs/version.json`, which installed copies read to find updates: add the new version and its notes there first, and publish the GitHub release before pushing that file. `tests/install.sh` tests installing them.
 
 Store items live in `extension/store`: a `package.json`, and either a `config.json` or icons. `node tools/store-index.mjs extension/store --check` applies the store’s rules, and `tools/icon-packs.py` draws the icon packs. The online store is [shellrail-store](https://github.com/nishadcptn/shellrail-store).
 

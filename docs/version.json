@@ -1,0 +1,18 @@
+{
+  "releases": [
+    {
+      "version": "0.6.0",
+      "notes": [
+        "Update from the bar, without the terminal",
+        "Choose how you hear about a new version: a dot, a button or a notification",
+        "Check for updates in Bar Settings, on the Behavior page"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 385748,
+      "sha256": "f54319dd2df0127cbe476ff338be789b0013a4d809073a1600b3b2dbee820693",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.6.0/shellrail.zip"
+    }
+  ]
+}

@@ -91,10 +91,14 @@ class SymbolWidget extends Special {
     update(style) { this.style = style; const sh = contentShadow(style, this.view.ctx.appearance); setCss(this.icon, `${textCss(style, this.view.ctx.appearance)}; icon-size: ${style.iconSize + 1}px; ${sh ? `icon-shadow: ${sh};` : ''}`); }
 }
 class AppleMenu extends SymbolWidget {
-    constructor(view) { super(view, 'apple.logo'); if (!view.widget.icon && GLib.get_os_info('ID') === 'ubuntu') this.icon.gicon = new Gio.ThemedIcon({name: 'view-app-grid-ubuntu-symbolic'}); }
-    update(style) { super.update({...style, iconSize: (style.iconSize ?? 13) + 2}); }
+    constructor(view) { super(view, 'apple.logo'); if (!view.widget.icon && GLib.get_os_info('ID') === 'ubuntu') this.icon.gicon = new Gio.ThemedIcon({name: 'view-app-grid-ubuntu-symbolic'});
+        // A new version shows as a dot on the icon.
+        this.actor.remove_child(this.icon); const box = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: A.CENTER}); box.add_child(this.icon); this.dot = new St.Widget({x_expand: true, y_expand: true, x_align: A.END, y_align: A.START, visible: false}); box.add_child(this.dot); this.actor.add_child(box); this._off = view.app.updates.listen(() => this._mark()); this._mark(); }
+    _mark() { this.dot.visible = this.app.updates.dot; }
+    destroy() { this._off(); super.destroy(); }
+    update(style) { super.update({...style, iconSize: (style.iconSize ?? 13) + 2}); const s = scaleFactor(); this.dot.set_style(`width: 8px; height: 8px; border-radius: 4px; background-color: ${this.app._accent() ?? '#ff7a45'};`); this.dot.translation_x = 4 * s; this.dot.translation_y = -3 * s; this._mark(); }
     click() { const {app, widget: w} = this; if (w.click === 'systemSettings') { app.openTarget('settings:'); return; } if (w.click === 'lockScreen') { app.system('activateLockScreen'); return; }
-        app.choose(this.view.actor, [{title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'Widget Store…', icon: 'plus', run: () => app.openStore()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
+        app.choose(this.view.actor, [...app.updates.rows(), {title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'Widget Store…', icon: 'plus', run: () => app.openStore()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
 }
 
 /** The focused app's name with its menus: its own menu bar when it exports one, else its actions and window controls. */
@@ -247,5 +251,14 @@ class AskWidget extends Special {
     popup() { return askSpec(this.app, !!this.widget.island); }
     destroy() { this._offs?.forEach(f => f()); super.destroy(); }
 }
-export const SPECIAL = {ask: AskWidget, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
+/** Update, while a new version waits. */
+class UpdateButton extends Special {
+    constructor(view) { super(view); view.actor.accessible_name = 'Update Shellrail'; this.icon = new St.Icon({gicon: gicon('arrow.down.circle'), y_align: A.CENTER}); this.label = new St.Label({text: 'Update', y_align: A.CENTER}); this.actor.add_child(this.icon); this.actor.add_child(this.label); this._off = this.app.updates.listen(() => view.changed()); }
+    get visible() { return this.app.updates.button; }
+    output() { return {text: 'Update', tooltip: `Shellrail ${this.app.updates.release?.version ?? ''} is ready`, fields: {}, values: {}}; }
+    update(style) { setCss(this.actor, 'spacing: 6px;'); this.icon.icon_size = style.iconSize ?? 13; const css = textCss(style, this.view.ctx.appearance); this.icon.set_style(css); this.label.set_style(css); }
+    click() { this.app.updates.open(); }
+    destroy() { this._off(); super.destroy(); }
+}
+export const SPECIAL = {ask: AskWidget, update: UpdateButton, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
 void card; void PopupMenu;
