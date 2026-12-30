@@ -22,6 +22,8 @@ import {avatar, windowsOf, windowsSpec} from './windows.js';
 import {countBadge} from './dock.js';
 import {dockOptions} from '../lib/dock.js';
 import {askSpec} from './ask.js';
+import {focusSpec} from './focus.js';
+import {span} from '../lib/focus.js';
 
 const A = Clutter.ActorAlign;
 const matches = (map, app) => { for (const k of [app.get_id(), app.get_id().replace(/\.desktop$/, ''), appName(app)]) if (map[k] !== undefined) return map[k]; const star = Object.keys(map).filter(k => k.endsWith('*') && k !== '*' && appName(app).startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]; return star ? map[star] : map['*']; };
@@ -98,7 +100,7 @@ class AppleMenu extends SymbolWidget {
     destroy() { this._off(); super.destroy(); }
     update(style) { super.update({...style, iconSize: (style.iconSize ?? 13) + 2}); const s = scaleFactor(); this.dot.set_style(`width: 8px; height: 8px; border-radius: 4px; background-color: ${this.app._accent() ?? '#ff7a45'};`); this.dot.translation_x = 4 * s; this.dot.translation_y = -3 * s; this._mark(); }
     click() { const {app, widget: w} = this; if (w.click === 'systemSettings') { app.openTarget('settings:'); return; } if (w.click === 'lockScreen') { app.system('activateLockScreen'); return; }
-        app.choose(this.view.actor, [...app.updates.rows(), {title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'Widget Store…', icon: 'plus', run: () => app.openStore()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
+        app.choose(this.view.actor, [...app.updates.rows(), app.focusMode.now ? {title: 'Stop Focusing', icon: 'bundled:timer', run: () => app.focusMode.stop()} : {title: 'Focus…', icon: 'bundled:timer', run: () => app.focusMode.ask(this.view)}, {title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'Widget Store…', icon: 'plus', run: () => app.openStore()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
 }
 
 /** The focused app's name with its menus: its own menu bar when it exports one, else its actions and window controls. */
@@ -260,5 +262,14 @@ class UpdateButton extends Special {
     click() { this.app.updates.open(); }
     destroy() { this._off(); super.destroy(); }
 }
-export const SPECIAL = {ask: AskWidget, update: UpdateButton, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
+/** Focus: the time left while focusing, else a button to start. */
+class FocusWidget extends Special {
+    constructor(view) { super(view); view.actor.accessible_name = 'Focus'; this.mode = this.app.focusMode; this.icon = new St.Icon({y_align: A.CENTER}); this.label = new St.Label({y_align: A.CENTER}); this.actor.add_child(this.icon); this.actor.add_child(this.label); this._offs = [this.mode.listen(() => view.changed()), ...(this.mode.now ? [this.app.onClock(() => view.changed(), true)] : [])]; }
+    get text() { const f = this.mode.now; return f ? countdown(span(f, Date.now())) : ''; }
+    output() { const f = this.mode.now; return {text: this.text || 'Focus', tooltip: f ? '' : 'Focus', fields: {}, values: {}}; }
+    update(style) { const f = this.mode.now, css = textCss(style, this.view.ctx.appearance); setCss(this.actor, 'spacing: 6px;'); this.icon.gicon = gicon(f?.paused != null ? 'pause' : 'bundled:timer'); this.icon.icon_size = (style.iconSize ?? 13) + 1; this.icon.set_style(css); this.label.set_style(`${css}; font-feature-settings: "tnum";`); this.label.text = this.text; this.label.visible = !!f; }
+    popup() { return focusSpec(this.app); }
+    destroy() { this._offs.forEach(f => f()); super.destroy(); }
+}
+export const SPECIAL = {focus: FocusWidget, ask: AskWidget, update: UpdateButton, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
 void card; void PopupMenu;

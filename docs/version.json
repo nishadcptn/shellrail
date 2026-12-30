@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "0.8.0",
+      "notes": [
+        "Focus mode: a timer in the bar, quiet notifications and fewer widgets",
+        "Arrange widgets by dragging: right-click the bar",
+        "Save your setup to a file, or open one from someone else"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 409893,
+      "sha256": "f610b338f59fb005f64c6c6e4772cea0623efd263a0858ce81cd96b74bd03d99",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.8.0/shellrail.zip"
+    },
+    {
       "version": "0.7.0",
       "notes": [
         "A welcome setup for new users, also in Bar Settings under Behavior",

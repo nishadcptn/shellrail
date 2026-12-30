@@ -21,6 +21,9 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Music:** control Spotify, Rhythmbox, VLC or your browser from the bar, in three designs. Pin Spotify playlists by pasting their links, and replay recent songs. The recent list stays on your computer and can be turned off.
 - **Sound:** choose a device, and set or mute the volume of each app that’s playing.
 - **Pinned popups:** press the pin on a popup to keep it open while you work, and drag it where you want it.
+- **Focus mode:** a timer in the bar for 25 minutes, 50 minutes or as long as you like. Notifications stay quiet and other widgets step aside until it ends. Start it from the logo menu, the command palette or `shellrail --focus 25`.
+- **Arrange by dragging:** right-click the bar, choose **Arrange Widgets**, and drag them where you want them.
+- **Share your setup:** save your look and widgets to one file in **Bar Settings → Configuration**. Your commands, web addresses, folders and playlists stay out of it, and opening a file shows what will change first.
 - **Notifications:** read, clear and act on them in the calendar popup.
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
 - **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.

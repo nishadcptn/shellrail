@@ -1,0 +1,10 @@
+# Focus: start from the logo menu, pause, end, survive a restart. usage: headless.sh OUTDIR tests/focus.sh looks/capsules.json
+. <(sed -n 2,3p $ROOT/tests/input.sh) >/dev/null
+see() { sh_eval "JSON.stringify({now:!!$APP.focusMode.now,paused:$APP.focusMode.now?.paused!=null,shown:$APP.bars[0].views.filter(v=>v.actor.visible).map(v=>v.widget.type).join(),banners:$APP.focusMode.notes.get_boolean('show-banners')})"; }
+note() { gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify "Test$1" 0 "" "Hello $1" "Body" "[]" "{}" 5000 >/dev/null; sleep .4; }
+echo "before: $(see)"; at system-menu; sh_eval "global.sbKey('Down')" >/dev/null; sleep .3; shot menu; sh_eval "global.sbKey('Return')" >/dev/null; sleep .9; shot start; sh_eval "global.sbKey('Return')" >/dev/null; sleep 1.6; echo "started: $(see)"; shot running
+note 1; note 2; sleep .5; shot quiet; at focus-now; shot panel; sh_eval "global.sbKey('Return')" >/dev/null; sleep .6; echo "paused: $(see)"; A=$(sh_eval "$APP.bars[0].views.find(v=>v.widget.type==='focus').output().text"); sleep 1.5; echo "stands still: $A $(sh_eval "$APP.bars[0].views.find(v=>v.widget.type==='focus').output().text")"; shot paused; sh_eval "global.sbKey('Return')" >/dev/null; sleep .3; sh_eval "global.sbKey('Escape')" >/dev/null
+gnome-extensions disable shellrail@nishadcptn.github.io; sleep .8; echo "off: banners $(gsettings get org.gnome.desktop.notifications show-banners)"; gnome-extensions enable shellrail@nishadcptn.github.io; sleep 1.8; echo "after a restart: $(see)"
+sh_eval "{const m=$APP.focusMode;m.now.end=Date.now()+900;m._arm();1}" >/dev/null; sleep 2.2; echo "ended: $(see)"; shot ended; sh_eval "Main.messageTray._notification?.body"
+bar --focus 0; sleep 1.2; echo "no end: $(see)"; bar --focus stop; sleep 1; echo "stopped: $(see)"; bar --focus nonsense
+sh_eval "$APP.focusMode.start({minutes:25,silence:false,minimal:false});1" >/dev/null; sleep 1.2; echo "both off: $(see)"; shot beside; bar --focus stop >/dev/null; sleep 1; at system-menu; sh_eval "$APP._menu._getMenuItems().slice(0,3).map(i=>i.label?.text).join()"

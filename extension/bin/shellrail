@@ -10,9 +10,11 @@ case "$1" in
   --palette) call Palette >/dev/null ;;
   --reload) call Reload ;;
   --later) shift; call Later "$*" >/dev/null ;;
+  --focus) call Focus "${2:-}" ;;
   --agent) call Agent "$2" "$3" "${4:-}" ;;
   --query|--status) call Status ;;
   --validate) exec gjs -m "$here/../apps/validate.js" "${2:-${XDG_CONFIG_HOME:-$HOME/.config}/shellrail/config.json}" ;;
   *) echo "Usage: shellrail --trigger EVENT [KEY=VALUE…] | --refresh ID | --popup ID | --palette | --reload | --status
-       shellrail --later TEXT | --agent ID working|waiting|done|ended [TITLE] | --validate [FILE]"; [ "$1" = --help ] || exit 2 ;;
+       shellrail --later TEXT | --agent ID working|waiting|done|ended [TITLE] | --validate [FILE]
+       shellrail --focus [MINUTES|0|pause|stop]"; [ "$1" = --help ] || exit 2 ;;
 esac
