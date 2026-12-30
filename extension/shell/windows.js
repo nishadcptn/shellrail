@@ -95,5 +95,5 @@ class WindowsPanel {
 }
 /** The popup for one dock icon; `anchor` is the icon it belongs under. */
 export function windowsSpec(entry, anchor, options) {
-    const cols = Math.min(COLS, Math.max(1, entry.windows().length)); return {key: entry.key, anchor, dismissOnAction: false, style: {width: cols * W + (cols - 1) * GAP + 24, paddingHorizontal: 12, paddingVertical: 12}, build: ctx => new WindowsPanel(ctx, entry, options)};
+    const cols = Math.min(COLS, Math.max(1, entry.windows().length)); return {key: entry.key, pin: false, anchor, dismissOnAction: false, style: {width: cols * W + (cols - 1) * GAP + 24, paddingHorizontal: 12, paddingVertical: 12}, build: ctx => new WindowsPanel(ctx, entry, options)};
 }

@@ -1,0 +1,8 @@
+# Volume for each app, on a private sound server with no real devices. usage: headless.sh OUTDIR tests/sound.sh looks/capsules.json
+. <(sed -n 2,3p $ROOT/tests/input.sh) >/dev/null
+play() { exec gst-launch-1.0 -q audiotestsrc wave=silence is-live=true ! pulsesink client-name="$1" stream-properties="props,application.id=$2" >/dev/null 2>&1; }
+play 'Tea Player' org.gnome.Nautilus & a=$!; play Browser web & b=$!; play Browser web & c=$!; sleep 2.5
+see() { sh_eval "JSON.stringify([...$APP.popups.current.custom.apps.values()].map(a=>[a.streams[0].name,a.streams.map(s=>[Math.round(s.volume/655.36),s.is_muted])]))"; }
+hit() { sh_eval "{const a=[...$APP.popups.current.custom.apps.values()].find(a=>a.streams[0].name==='$1'),b=a.row.get_children()[$2],[x,y]=b.get_transformed_position(),[w,h]=b.get_transformed_size();global.sbClick(x+w*$3,y+h/2);1}" >/dev/null; sleep .8; }
+at sound; echo "apps: $(see)"; shot apps; hit 'Tea Player' 1 .55; echo "slider: $(see)"; hit Browser 0 .5; echo "muted: $(see)"; shot muted; hit Browser 0 .5; echo "unmuted: $(see)"
+sh_eval "$APP.popups.current.custom.apps.values().next().value.streams[0].change_is_muted(true);1" >/dev/null; sleep .5; echo "changed elsewhere shows: $(sh_eval "[...$APP.popups.current.custom.apps.values()][0].row.get_children()[0].accessible_name")"; kill $a; sleep 1; echo "one gone: $(see)"; sh_eval "$APP.popups.pin($APP.popups.current);1" >/dev/null; sleep .4; sh_eval "$APP.popups.current=$APP.popups.pinned[0];1" >/dev/null; hit Browser 1 .7; echo "slider while pinned: $(see) moved $(sh_eval "$APP.popups.pinned[0].actor.x")"; sh_eval "$APP.popups.current=null;1" >/dev/null; at sound; kill $b $c

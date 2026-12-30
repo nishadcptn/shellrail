@@ -127,6 +127,7 @@ class NotificationsPanel extends Custom {
 }
 
 const card = (ctx, children, more) => C(children, {style: {background: ctx.config.tokens?.surfaceRaised ?? '#80808026', cornerRadius: 12, paddingHorizontal: 12, paddingVertical: 10, spacing: 8}, ...more});
+const extra = new Gio.Settings({schema_id: 'org.gnome.desktop.sound'});
 class SoundPanel extends Custom {
     constructor(ctx) {
         super(ctx); this.mixer = Volume.getMixerControl(); this.inner.popupSpacing = 8; this.open = {};
@@ -135,7 +136,7 @@ class SoundPanel extends Custom {
         this.block(dev('output', 'Sound', 'speaker.wave.2')); this.block(dev('input', 'Microphone', 'mic'));
         this.block(F('none', 'secondary', null, {hideWhenEmpty: 'none'})); this.media = ctx.app.hub.get('nowPlaying'); this._offMedia = this.media.listen(() => this.style && this.update(this.style));
         this.block(card(ctx, [R([{type: 'image', source: 'artwork', style: {width: 40, height: 40, cornerRadius: 6}}, C([F('title', 'value', {fontSize: 12}), F('artist', 'secondary', {fontSize: 11})]), {type: 'symbol', name: 'backward', nowPlayingCommand: 'previous'}, {type: 'symbol', source: 'playIcon', nowPlayingCommand: 'playPause', style: {iconSize: 18}}, {type: 'symbol', name: 'forward', nowPlayingCommand: 'next'}], {style: {spacing: 10}})], {hideWhenEmpty: 'title'}));
-        this.block(card(ctx, [T('Apps', 'heading', {fontSize: 12})], {hideWhenEmpty: 'apps'})); this.appsBox = this.nodes.at(-1); this.apps = new Map();
+        this.block(card(ctx, [T('Apps', 'heading', {fontSize: 12})], {hideWhenEmpty: 'apps'})); this.appsBox = this.nodes.at(-1); this.apps = new Map(); this.heard = new Map();
         for (const s of ['stream-added', 'stream-removed', 'default-sink-changed', 'default-source-changed', 'active-output-update', 'active-input-update']) this.on(this.mixer, s, () => this.style && this.update(this.style));
         this.outs = ['audio', 'microphone'].map(id => ctx.app.hub.get(id)); this._offs = this.outs.map(p => p.listen(() => this.style && this.update(this.style)));
     }
@@ -154,10 +155,22 @@ class SoundPanel extends Custom {
         const max = this.mixer.get_vol_max_norm(), f = {...this.media.output?.fields}, v = {}, l = {};
         for (const k of ['output', 'input']) { const s = this._stream(k); f[`${k}Name`] = s?.description ?? ''; v[k] = s && !s.is_muted ? s.volume / max : 0; f[`${k}Icon`] = k === 'output' ? !s || s.is_muted ? 'speaker.slash' : 'speaker.wave.2' : !s || s.is_muted ? 'mic.slash' : 'mic'; l[`${k}Devices`] = this._devices(k); }
         f.none = f.outputName || f.inputName ? '' : 'No sound devices'; const inputs = this.mixer.get_sink_inputs().filter(s => !s.is_event_stream); f.apps = inputs.length ? 'true' : ''; this.data = {fields: f, values: v, lists: l};
-        const ids = new Set(inputs.map(s => s.id)); for (const [id, n] of this.apps) if (!ids.has(id)) { n._gone = true; n.actor.destroy(); this.apps.delete(id); }
-        for (const s of inputs) { if (!this.apps.has(s.id)) { const ctx = {...this.inner, output: () => ({fields: {name: s.name ?? 'App', pct: s.is_muted ? 'Muted' : percent(s.volume / max)}, values: {v: s.volume / max}}), perform: a => { if (a.set) setVolume(s, a.value); else s.change_is_muted(!s.is_muted); this.update(this.style); }}, n = createNode(ctx, C([R([F('name', 'value', {fontSize: 12}), F('pct', 'secondary', {fontSize: 11}, {native: {m: 1}, onClick: 'm', alignment: 'trailing'})]), {type: 'slider', title: s.name ?? 'App', hideTitle: true, source: 'v', max: 1.5, set: 'app'}], {style: {spacing: 2}})); this.appsBox.actor.add_child(n.actor); this.apps.set(s.id, n); this.nodes.push(n); } }
+        // A browser has a stream for each tab, so an app's streams share a row.
+        const groups = Map.groupBy(inputs, s => s.application_id || s.name || String(s.id)); for (const [key, a] of this.apps) if (!groups.has(key)) { a.node._gone = true; a.row.destroy(); this.apps.delete(key); }
+        for (const [s, id] of this.heard) if (!inputs.includes(s)) { s.disconnect(id); this.heard.delete(s); } for (const s of inputs) if (!this.heard.has(s)) this.heard.set(s, s.connect('notify', () => this.style && this.update(this.style)));
+        for (const [key, list] of groups) { const had = this.apps.get(key); if (had) had.streams = list; else this._app(key, list, max); }
     }
-    destroy() { super.destroy(); this._offMedia(); this._offs.forEach(f => f()); }
+    /** One app: its icon, which mutes it, its name and its volume. */
+    _app(key, streams, max) {
+        const s = streams[0], name = s.name || 'App', sys = Shell.AppSystem.get_default(), app = [s.application_id, s.name, s.name?.toLowerCase().replace(/ /g, '-')].filter(Boolean).map(i => sys.lookup_app(`${i}.desktop`) ?? sys.lookup_startup_wmclass(i)).find(Boolean), a = {streams}, top = extra.get_boolean('allow-volume-above-100-percent') ? 1.5 : 1;
+        const icon = app?.create_icon_texture(22) ?? new St.Icon({icon_name: s.icon_name || 'audio-x-generic-symbolic', fallback_icon_name: 'audio-x-generic-symbolic', icon_size: 22}), b = new St.Button({child: icon, can_focus: true, track_hover: true, y_align: A.CENTER}), muted = () => a.streams.every(x => x.is_muted), loud = () => Math.max(...a.streams.map(x => x.volume)) / max;
+        b.paint = () => { icon.opacity = muted() ? 90 : 255; b.accessible_name = `${muted() ? 'Unmute' : 'Mute'} ${name}`; b.set_style(`padding: 3px; border-radius: 8px; background-color: ${b.hover || b.has_key_focus() ? 'rgba(128,128,128,0.35)' : 'transparent'};`); };
+        for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, b.paint); b.connect('clicked', () => { const m = !muted(); a.streams.forEach(x => x.change_is_muted(m)); });
+        const ctx = {...this.inner, output: () => ({fields: {name, pct: muted() ? 'Muted' : percent(loud())}, values: {v: muted() ? 0 : loud()}}), perform: x => { if (x.set) a.streams.forEach(y => setVolume(y, x.value)); this.update(this.style); }};
+        const node = createNode(ctx, R([F('name', 'value', {fontSize: 12, width: 78}, {fitWidth: true}), {type: 'slider', title: name, hideTitle: true, source: 'v', max: top, set: 'app'}, F('pct', 'secondary', {fontSize: 11, width: 40}, FIT)], {style: {spacing: 8}})), update = node.update.bind(node); node.update = st => { b.paint(); update(st); };
+        node.actor.x_expand = true; a.row = new St.BoxLayout({x_expand: true, style: 'spacing: 6px;'}); a.row.add_child(b); a.row.add_child(node.actor); a.node = node; this.appsBox.actor.add_child(a.row); this.apps.set(key, a); this.nodes.push(node);
+    }
+    destroy() { super.destroy(); for (const [s, id] of this.heard) s.disconnect(id); this.heard.clear(); this._offMedia(); this._offs.forEach(f => f()); }
 }
 
 // Quick toggles

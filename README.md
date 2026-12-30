@@ -19,9 +19,12 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Store:** widgets such as weather, world clocks and a countdown, icon packs and themes. Try one on your bar for a minute before installing. Each item says whether it runs commands or uses the internet, and shows any commands before you install it.
 - **Your own widgets:** fill in a form to show text, days until a date, a value from a web address or a command’s result. Share it as a folder.
 - **Music:** control Spotify, Rhythmbox, VLC or your browser from the bar, in three designs. Pin Spotify playlists by pasting their links, and replay recent songs. The recent list stays on your computer and can be turned off.
+- **Sound:** choose a device, and set or mute the volume of each app that’s playing.
+- **Pinned popups:** press the pin on a popup to keep it open while you work, and drag it where you want it.
 - **Notifications:** read, clear and act on them in the calendar popup.
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
 - **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.
+- **Welcome setup:** choose a look, a dock and how search works the first time you start it.
 - **Settings window** for everything, or a JSON file that reloads when you save it.
 - **Updates from the bar:** a dot on the logo menu, a button or a notification tells you about a new version, and one click installs it. Nothing is downloaded until you press Update.
 - **Easy to undo:** turning it off brings back GNOME's panel and your original dock settings.
@@ -80,7 +83,7 @@ Either way, log out and back in, then turn it on:
 
 - App menus work only for apps that publish theirs over D-Bus. Others get a basic menu.
 - The Glass blur doesn't follow rounded corners exactly.
-- StableBar features that depend on macOS aren't supported, nor are packages that call macOS commands. Also missing: Autopilot, Contextual HUD, answering agents' permission requests, StableBar’s own store, per-app volume, sound boost and pinned popups.
+- StableBar features that depend on macOS aren't supported, nor are packages that call macOS commands. Also missing: Autopilot, Contextual HUD, answering agents' permission requests, StableBar’s own store and sound boost.
 
 ## Development
 

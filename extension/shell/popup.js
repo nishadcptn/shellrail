@@ -2,10 +2,11 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
+import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {resolveStyle, boxCss, textCss, padding, parseGradient, parseColor, css} from '../lib/style.js';
-import {createNode, setCss} from './blocks.js';
+import {resolveStyle, boxCss, textCss, padding, parseGradient, parseColor, luminance, css} from '../lib/style.js';
+import {createNode, setCss, symbolIcon} from './blocks.js';
 import {Canvas, paintGradient, scaleFactor} from './draw.js';
 
 /** A box with any background the styles allow; children go in `content`. */
@@ -36,13 +37,19 @@ export class Popup {
         // Text sizes in a compact bar are too small or light for a panel.
         this.style.fontSize = Math.max(12, this.style.fontSize);
         this.panel = new Panel({reactive: true, style_class: 'sb-popup', can_focus: true}); this.actor = this.panel.actor;
-        this.ctx = {app, config, appearance: spec.appearance ?? app.systemAppearance, inPopup: true, popupSpacing: this.style.spacing, widget: w, output: () => view.output(), states: () => [], close: () => app.popups.close(), openView: n => this.push(n),
-            perform: a => { if (a.view) { this.push(a.view); return; } app.perform(a, view); if (a.control ? spec.dismissOnControl : spec.dismissOnAction ?? !!(a.command || a.open)) app.popups.close(); }};
-        const s = this.style, p = padding(s); this.panel.restyle({...s, width: null, height: null}, this.ctx.appearance); if (spec.flush) { const r = s.cornerRadius; setCss(this.actor, `${this.actor.get_style()} border-radius: ${view.bar.bottom ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`};`); }
+        this.ctx = {app, config, appearance: spec.appearance ?? app.systemAppearance, inPopup: true, popupSpacing: this.style.spacing, widget: w, output: () => view.output(), states: () => [], close: () => { if (!this.pinned) app.popups.close(); }, openView: n => this.push(n),
+            perform: a => { if (a.view) { this.push(a.view); return; } app.perform(a, view); if (a.control ? spec.dismissOnControl : spec.dismissOnAction ?? !!(a.command || a.open)) this.ctx.close(); }};
+        const s = this.style, p = padding(s); this.canPin = !hover && !spec.flush && spec.pin !== false && spec.layout?.type !== 'menu' && config.gnome?.pins !== false; if (this.canPin) p.top = Math.max(p.top, 8) + 14; this.panel.restyle({...s, width: null, height: null}, this.ctx.appearance); if (spec.flush) { const r = s.cornerRadius; setCss(this.actor, `${this.actor.get_style()} border-radius: ${view.bar.bottom ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`};`); }
         this.scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true}); this.body = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true}); this.scroll.set_child(this.body); this.panel.content.add_child(this.scroll);
         this.bodyCss = `padding: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px; width: ${s.width - p.left - p.right}px; ${textCss(s, this.ctx.appearance)};`;
         this._show(spec.layout, null);
-        this._off = view.listen(() => this.update());
+        this._off = view.listen(() => this.update()); if (this.canPin) this._pinButton();
+    }
+    /** In the corner: keeps the popup open. Pressed again, it closes it. */
+    _pinButton() {
+        const b = this.pinButton = new St.Button({child: symbolIcon('pin', 13), can_focus: true, track_hover: true, x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START, accessible_name: 'Keep this open'}), {style: s, ctx} = this;
+        this._paintPin = () => { const accent = parseColor(s.accent ?? '#0a84ff', ctx.appearance), on = this.pinned; b.child.set_style(`color: ${on ? luminance(accent) > 0.6 ? '#1c1c1f' : '#ffffff' : css(parseColor(s.foreground, ctx.appearance) ?? accent)}; icon-size: 13px;`); b.child.opacity = on || b.hover || b.has_key_focus() ? 255 : 130; b.set_style(`margin: 6px 7px 0 0; padding: 4px; border-radius: 7px; background-color: ${on ? css(accent) : b.hover || b.has_key_focus() ? 'rgba(128,128,128,0.3)' : 'transparent'};`); };
+        for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, this._paintPin); b.connect('clicked', () => { if (this.pinned) this.app.popups.unpin(this); else this.app.popups.pin(this); }); this.actor.add_child(b); this._paintPin();
     }
     _show(layout, name) {
         this.custom?.destroy?.(); this.body.destroy_all_children(); setCss(this.body, this.bodyCss); this.custom = null; this.node = null;
@@ -51,14 +58,38 @@ export class Popup {
     }
     push(name) { if (this.spec.views?.[name]) { this.views.push(name); this._show(this.spec.views[name], name); this.app.popups.place(); } }
     pop() { this.views.pop(); const n = this.views.at(-1); this._show(n ? this.spec.views[n] : this.spec.layout, n); this.app.popups.place(); }
+    /** A pinned popup moves by dragging any part that isn't a control. */
+    drag() {
+        const a = this.actor, control = e => { for (let x = global.stage.get_event_actor(e); x && x !== a; x = x.get_parent()) if (x.reactive && ![this.scroll, this.body, this.custom?.actor, this.node?.actor].includes(x)) return true; return false; }; let from = null; const end = () => { from?.grab.dismiss(); from = null; }; this._endDrag = end;
+        a.connect('button-press-event', (_a, e) => { if (e.get_button() !== 1 || from || control(e)) return Clutter.EVENT_PROPAGATE; const [x, y] = e.get_coords(); from = {x: a.x - x, y: a.y - y, grab: global.stage.grab(a)}; return Clutter.EVENT_STOP; });
+        a.connect('motion-event', (_a, e) => { if (!from) return Clutter.EVENT_PROPAGATE; const [x, y] = e.get_coords(); a.set_position(Math.round(from.x + x), Math.round(from.y + y)); return Clutter.EVENT_STOP; });
+        a.connect('button-release-event', () => { if (!from) return Clutter.EVENT_PROPAGATE; end(); this.app.popups.keepIn(this); return Clutter.EVENT_STOP; });
+    }
     update() { this.node?.update(this.style); this.custom?.update(this.style); }
-    destroy() { this._off?.(); this.spec.onDestroy?.(); this.custom?.destroy?.(); this.actor.destroy(); }
+    destroy() { this._endDrag?.(); if (this._fit) GLib.source_remove(this._fit); this._fit = 0; this._off?.(); this.spec.onDestroy?.(); this.custom?.destroy?.(); this.actor.destroy(); }
 }
 
 export class PopupManager {
     constructor(app) { this.app = app; this.pinned = []; }
+    /** Let go of the screen so other windows can be used, and leave the popup where it is. */
+    pin(p) {
+        if (this.current !== p) return; const {cover, grab} = this; this.current = this.cover = this.grab = null; const a = p.actor, at = a.get_position(); a.remove_all_transitions(); a.opacity = 255; a.set_scale(1, 1); a.translation_x = a.translation_y = 0;
+        if (grab) Main.popModal(grab); cover.remove_child(a); cover.destroy(); this._float(p, at); p.view.setOpen(false);
+    }
+    _float(p, [x, y]) {
+        p.pinned = true; p.pinButton.accessible_name = 'Close'; Main.layoutManager.addTopChrome(p.actor, {trackFullscreen: true}); p.actor.set_position(x, y); p._paintPin(); p.drag(); this.pinned.push(p);
+        p.actor.connect('notify::height', () => { p._fit ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { p._fit = 0; this.keepIn(p); return GLib.SOURCE_REMOVE; }); });
+    }
+    /** Pinned popups stay on their screen. */
+    keepIn(p) {
+        const a = p.actor, m = Main.layoutManager.monitors[Math.max(0, global.display.get_monitor_index_for_rect(new Mtk.Rectangle({x: a.x, y: a.y, width: Math.max(1, a.width), height: Math.max(1, a.height)})))], fit = (v, lo, size, len) => Math.round(Math.max(lo, Math.min(v, lo + len - size))); if (m) a.set_position(fit(a.x, m.x, a.width, m.width), fit(a.y, m.y, a.height, m.height));
+    }
+    unpin(p) { this.pinned = this.pinned.filter(x => x !== p); if (p.spec.onClose) this.app.perform({command: p.spec.onClose}, p.view); p.destroy(); }
+    /** Rebuilding the bar replaces its widgets, so pinned popups are made again from the new ones. */
+    takePins() { const out = this.pinned.map(p => ({id: p.widget.id, monitor: p.view.bar.monitor.index, at: p.actor.get_position()})); this.pinned.forEach(p => p.destroy()); this.pinned = []; return out; }
+    restore(pins) { const views = this.app.bars.flatMap(b => b.views); for (const {id, monitor, at} of pins) { const same = views.filter(v => v.widget.id === id), v = same.find(x => x.bar.monitor.index === monitor) ?? same[0], spec = v?.popupSpec(); if (!spec) continue; const p = new Popup(this.app, v, spec); if (!p.canPin) { p.destroy(); continue; } this._float(p, at); this._limit(p); this.keepIn(p); } }
     isOpen(view) { return this.current?.view === view; }
-    toggle(view, spec) { if (this.current?.view === view && !this.current.hover) this.close(); else this.open(view, spec); }
+    toggle(view, spec) { const pin = this.pinned.find(p => p.view === view); if (pin && !spec.key) { this.unpin(pin); return; } if (this.current?.view === view && !this.current.hover) this.close(); else this.open(view, spec); }
     open(view, spec, options = {}) {
         this.close(true); this._cancelClose();
         const p = this.current = new Popup(this.app, view, spec, options);
@@ -82,9 +113,10 @@ export class PopupManager {
         // A click on another widget goes straight to it.
         const old = this.current.view, {key} = this.current.spec, target = this.app.bars.map(b => b.viewAt(x, y)).find(Boolean); this.close(); if (target?.special?.clickAt) target.special.clickAt(x, y, e.get_button?.() ?? 1, target === old ? key : null); else if (target && target !== old) target.click(e.get_button?.() ?? 1); return Clutter.EVENT_STOP;
     }
+    _limit(p) { const {bar} = p.view, s = scaleFactor(), gap = p.spec.flush ? 0 : (p.spec.offset ?? this.app.config.bar?.popupOffset ?? 6) * s, room = bar.monitor.height - bar.actor.height - gap - 16 * s; setCss(p.scroll, `max-height: ${Math.floor(room / s)}px; ${p.spec.height ? `height: ${p.spec.height}px;` : ''}`); return room; }
     place() {
         const p = this.current; if (!p) return; const {view, spec, actor} = p, s = scaleFactor(), m = view.bar.monitor, bar = view.bar, gap = spec.flush ? 0 : (spec.offset ?? this.app.config.bar?.popupOffset ?? 6) * s;
-        const room = m.height - bar.actor.height - gap - 16 * s; setCss(p.scroll, `max-height: ${Math.floor(room / s)}px; ${spec.height ? `height: ${spec.height}px;` : ''}`);
+        const room = this._limit(p);
         const [, w] = actor.get_preferred_width(-1), [, h] = actor.get_preferred_height(w), [ax, aw] = spec.anchor ?? [view.actor.get_transformed_position()[0], view.actor.get_transformed_size()[0]];
         const x = spec.alignment === 'leading' ? ax : spec.alignment === 'trailing' ? ax + aw - w : ax + (aw - w) / 2, edge = !spec.flush ? bar.stripEdge() : bar.bottom ? m.y + m.height : m.y + bar.below * s;
         actor.set_position(Math.round(Math.max(m.x + 8 * s, Math.min(x, m.x + m.width - w - 8 * s))), Math.round(bar.bottom ? edge - gap - Math.min(h, room) : edge + gap));
@@ -98,5 +130,5 @@ export class PopupManager {
         const end = () => { p.destroy(); cover?.destroy(); }; p._off?.(); p._off = null; if (cover) cover.reactive = false;
         if (now || !this.app.motion) end(); else p.actor.ease({opacity: 0, duration: 110, mode: Clutter.AnimationMode.EASE_IN_QUAD, onComplete: end});
     }
-    destroy() { this.close(true); }
+    destroy() { this.close(true); this.takePins(); }
 }

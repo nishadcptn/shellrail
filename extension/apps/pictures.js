@@ -1,0 +1,38 @@
+// Small drawings of each choice, and what choosing does. Bar Settings and the welcome window share them.
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+import {accent, read} from './document.js';
+import {loadConfig} from '../lib/config.js';
+import {resolveStyle, parseColor, parseGradient} from '../lib/style.js';
+import {dockOptions} from '../lib/dock.js';
+
+export const hasDock = () => !!Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.dash-to-dock', true);
+/** A theme's bar and popup. `ext` is where the themes are. */
+export function preview(ext, doc, id, extra = {}) {
+    const area = new Gtk.DrawingArea({content_width: 176, content_height: 92}); let c; try { const dir = doc.io.findTheme(id, doc.root); c = loadConfig({...doc.io, read: p => p === '/preview/config.json' ? JSON.stringify({theme: {id}, ...extra}) : read(p), findTheme: x => x === id ? dir : `${ext.path}/themes/${x}`}, '/preview/config.json', {accent: accent()}).config; } catch { return area; }
+    area.set_draw_func((_a, cr, w, h) => {
+        const ap = Adw.StyleManager.get_default().dark ? 'dark' : 'light', src = (v, a = 1) => { const k = parseColor(v, ap); if (!k) return false; cr.setSourceRGBA(k.r / 255, k.g / 255, k.b / 255, k.a * a); return true; }, box = (x, y, ww, hh, r) => { r = Math.min(r, hh / 2, ww / 2); cr.newSubPath(); cr.arc(x + ww - r, y + r, r, -1.571, 0); cr.arc(x + ww - r, y + hh - r, r, 0, 1.571); cr.arc(x + r, y + hh - r, r, 1.571, 3.142); cr.arc(x + r, y + r, r, 3.142, 4.712); cr.closePath(); };
+        for (let i = 0; i < h; i++) { const t = i / h; if (ap === 'dark') cr.setSourceRGB(0.24 + 0.25 * t, 0.27 + 0.05 * t, 0.36 - 0.12 * t); else cr.setSourceRGB(0.72 + 0.2 * t, 0.82, 0.95 - 0.2 * t); cr.rectangle(0, i, w, 1); cr.fill(); }
+        const b = c.bar ?? {}, st = {...(b.background ? {background: b.background} : {}), ...b.style}, m = Math.min(6, b.marginHorizontal ?? b.margin ?? 0), bh = 24, g = parseGradient(st.background, ap); if (g) { const n = 40; for (let i = 0; i < n; i++) { const k = g.colors[Math.min(g.colors.length - 1, Math.floor(i / n * g.colors.length))], horizontal = Math.abs(Math.sin(g.angle * Math.PI / 180)) > 0.7; cr.setSourceRGBA(k.r / 255, k.g / 255, k.b / 255, k.a); if (horizontal) cr.rectangle(m + i * (w - 2 * m) / n, m, (w - 2 * m) / n + 0.5, bh); else cr.rectangle(m, m + i * bh / n, w - 2 * m, bh / n); cr.fill(); } } else if (st.background && src(st.background)) { box(m, m, w - 2 * m, bh, (st.cornerRadius ?? 0) * 0.7); cr.fill(); }
+        const d = resolveStyle([c.defaults]), ws = resolveStyle([c.workspaceDefaults?.style], ['focused']), y = m + 4, tile = (x, ww, s) => { if (s.background && src(s.background)) { box(x, y, ww, 16, (s.cornerRadius ?? 14) * 0.7); cr.fill(); } if (s.borderColor && src(s.borderColor)) { box(x + 0.5, y + 0.5, ww - 1, 15, (s.cornerRadius ?? 14) * 0.7); cr.setLineWidth(1); cr.stroke(); } }, bar = (x, ww, v, a = 1) => { if (src(v ?? '#ffffff', a)) { box(x, y + 6, ww, 4, 2); cr.fill(); } };
+        if (c.groupDefaults?.background && extra.groupDefaults) { const gs = {...resolveStyle([c.groupDefaults]), cornerRadius: 14}, big = (x, ww) => { src(gs.background); box(x, m + 1, ww, bh - 2, 11); cr.fill(); if (gs.borderColor && src(gs.borderColor)) { box(x + 0.5, m + 1.5, ww - 1, bh - 3, 11); cr.setLineWidth(1); cr.stroke(); } }; big(m + 3, 82); big(w - m - 94, 36); big(w - m - 56, 53); }
+        tile(m + 8, 22, {...d, background: ws.background ?? (c.workspaceDefaults?.indicator === 'underline' ? null : d.accent), borderColor: null, cornerRadius: ws.cornerRadius ?? d.cornerRadius}); bar(m + 15, 8, ws.foreground ?? d.foreground); if (c.workspaceDefaults?.indicator === 'underline') { src(c.workspaceDefaults.indicatorStyle?.background ?? d.accent); cr.rectangle(m + 10, y + 15, 18, 2); cr.fill(); } tile(m + 36, 48, d); bar(m + 43, 34, d.foreground); tile(w - m - 56, 48, d); bar(w - m - 49, 34, d.foreground); tile(w - m - 92, 32, d); bar(w - m - 85, 18, d.accent);
+        const p = resolveStyle([d, c.popupDefaults]); if (src(p.background ?? c.tokens?.surface)) { box(w - m - 96, m + bh + 6, 92, h - bh - m - 12, Math.min(12, (p.cornerRadius ?? 14) * 0.7)); cr.fill(); } src(p.foreground); cr.rectangle(w - m - 87, m + bh + 16, 30, 5); cr.fill(); src(p.accent); cr.rectangle(w - m - 87, m + bh + 28, 48, 3); cr.fill(); src(c.tokens?.textMuted ?? p.foreground, 0.7); cr.rectangle(w - m - 87, m + bh + 38, 64, 3); cr.fill(); cr.$dispose();
+    }); return area;
+}
+export function drawAsk(cr, w, h, id) {
+    const box = (x, y, ww, hh, r) => { cr.newSubPath(); cr.arc(x + ww - r, y + r, r, -1.571, 0); cr.arc(x + ww - r, y + hh - r, r, 0, 1.571); cr.arc(x + r, y + hh - r, r, 1.571, 3.142); cr.arc(x + r, y + r, r, 3.142, 4.712); cr.closePath(); }, dark = () => cr.setSourceRGBA(0.11, 0.11, 0.12, 0.94), hot = () => cr.setSourceRGB(0.91, 0.33, 0.13), pale = a => cr.setSourceRGBA(1, 1, 1, a), panel = (x, y, ww) => { dark(); box(x, y, ww, 36, 6); cr.fill(); pale(0.75); box(x + 6, y + 6, ww * 0.5, 4, 2); cr.fill(); hot(); box(x + 6, y + 14, 15, 6, 3); cr.fill(); pale(0.25); box(x + 24, y + 14, 15, 6, 3); cr.fill(); pale(0.18); box(x + 6, y + 24, ww - 12, 7, 3); cr.fill(); };
+    for (let i = 0; i < h; i++) { const t = i / h; cr.setSourceRGB(0.24 + 0.25 * t, 0.27 + 0.05 * t, 0.36 - 0.12 * t); cr.rectangle(0, i, w, 1); cr.fill(); } dark(); box(4, 4, 24, 9, 4.5); cr.fill(); dark(); box(w - 34, 4, 30, 9, 4.5); cr.fill();
+    if (id === 'button') { dark(); box(w / 2 - 20, 4, 28, 9, 4.5); cr.fill(); hot(); box(w / 2 + 11, 4, 12, 9, 4.5); cr.fill(); panel(w / 2 - 34, 18, 68); } else if (id === 'island') panel(w / 2 - 34, -2, 68); else { dark(); box(w / 2 - 20, 4, 40, 9, 4.5); cr.fill(); if (id === 'search') panel(w / 2 - 38, 28, 76); } cr.$dispose();
+}
+export function drawDock(cr, w, h, id) {
+    const box = (x, y, ww, hh, r) => { cr.newSubPath(); cr.arc(x + ww - r, y + r, r, -1.571, 0); cr.arc(x + ww - r, y + hh - r, r, 0, 1.571); cr.arc(x + r, y + hh - r, r, 1.571, 3.142); cr.arc(x + r, y + r, r, 3.142, 4.712); cr.closePath(); }, colors = [[0.91, 0.33, 0.13], [0.16, 0.6, 0.93], [0.9, 0.9, 0.9], [0.3, 0.75, 0.45], [0.95, 0.75, 0.2]], apps = (x, y, dx, dy, s) => colors.forEach((c, i) => { cr.setSourceRGB(...c); box(x + dx * i, y + dy * i, s, s, s * 0.28); cr.fill(); }), dark = () => cr.setSourceRGBA(0.11, 0.11, 0.12, 0.92);
+    for (let i = 0; i < h; i++) { const t = i / h; cr.setSourceRGB(0.24 + 0.25 * t, 0.27 + 0.05 * t, 0.36 - 0.12 * t); cr.rectangle(0, i, w, 1); cr.fill(); } dark(); box(4, 4, 24, 9, 4.5); cr.fill(); dark(); box(w - 34, 4, 30, 9, 4.5); cr.fill();
+    if (id === 'ubuntu') { dark(); cr.rectangle(0, 16, 13, h - 16); cr.fill(); apps(3, 20, 0, 10, 7); } else if (id === 'side') { dark(); box(4, 21, 13, 53, 5); cr.fill(); apps(7, 25, 0, 9.5, 7); } else if (id === 'bottom') { dark(); box(w / 2 - 31, h - 18, 62, 14, 5); cr.fill(); apps(w / 2 - 26, h - 15, 11.2, 0, 8); } else { dark(); box(w / 2 - 24, 4, 48, 9, 4.5); cr.fill(); apps(w / 2 - 20, 6, 8.6, 0, 5); } cr.$dispose();
+}
+/** The island needs the center of the bar, so apps shown there move to the bottom dock. */
+export function setAsk(doc, id) {
+    const apps = id === 'island' && dockOptions(doc.json ?? {}).style === 'bar', dock = apps && hasDock(); doc.edit(j => { j.gnome ??= {}; j.gnome.ask = {...j.gnome.ask, style: id}; if (dock) { j.gnome.dock = {...j.gnome.dock, style: 'bottom'}; delete j.gnome.dock.iconSize; } });
+    if (apps) doc.say(dock ? 'Your apps moved to the bottom dock to make room' : 'Your apps moved to the left of the bar to make room');
+}

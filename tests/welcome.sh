@@ -1,0 +1,6 @@
+# The welcome window, from a first start. usage: WELCOME=1 headless.sh OUTDIR tests/welcome.sh
+. <(sed -n 2,3p $ROOT/tests/input.sh) >/dev/null; C=$XDG_CONFIG_HOME/shellrail/config.json; sum() { python3 -I -c "import json;j=json.load(open('$C'));print(j.get('theme'),bool(j.get('groupDefaults')),j.get('gnome'))"; }
+key() { for k in "$@"; do sh_eval "global.sbKey('$k')" >/dev/null; sleep .25; done; }
+sleep 4; sh_eval "global.display.focus_window?.title"; shot look; W=$(sh_eval "const r=global.display.focus_window.get_frame_rect();[r.x,r.y,r.width,r.height].join(' ')" | sed 's/[^0-9 ]//g'); set -- $W; echo "at $W"
+hit() { sh_eval "global.sbClick($X+$1,$Y+$2)" >/dev/null; sleep ${3:-1}; }; X=$1 Y=$2 WW=$3; hit $((WW*5/6-10)) 230 1.5; echo "capsules: $(sum)"; shot capsules; key Return; sleep .8; shot dock; hit $((WW*7/8-10)) 230 1.5; echo "dock: $(sum)"; key Return; sleep .8; shot ask; key Return; sleep .8; shot updates; key Return; sleep .8
+echo "closed: $(sh_eval "global.display.focus_window?.title??'none'")"; gnome-extensions disable shellrail@nishadcptn.github.io; gnome-extensions enable shellrail@nishadcptn.github.io; sleep 5; echo "doesn't come back: $(sh_eval "global.display.focus_window?.title??'none'")"

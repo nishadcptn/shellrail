@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "0.7.0",
+      "notes": [
+        "A welcome setup for new users, also in Bar Settings under Behavior",
+        "Volume for each app, with icons you can click to mute",
+        "Pin a popup to keep it open, and drag it where you want it"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 392392,
+      "sha256": "dceb56e0cddae4f71182724d0ce378d86bfa1a60707658805525be8342096ef2",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.7.0/shellrail.zip"
+    },
+    {
       "version": "0.6.0",
       "notes": [
         "Update from the bar, without the terminal",

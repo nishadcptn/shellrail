@@ -93,5 +93,5 @@ export class AskBox {
 }
 
 /** The popup under the button, or the island grown from its resting shape. */
-export const askSpec = (app, island = false) => ({style: {width: island ? 540 : 500, paddingHorizontal: 14, paddingVertical: 14, ...(island ? {background: '#101012', foreground: '#f5f3f7', cornerRadius: 28, borderColor: null} : {cornerRadius: 20})}, ...(island ? {flush: true, appearance: 'dark'} : {}), dismissOnAction: false,
+export const askSpec = (app, island = false) => ({pin: false, style: {width: island ? 540 : 500, paddingHorizontal: 14, paddingVertical: 14, ...(island ? {background: '#101012', foreground: '#f5f3f7', cornerRadius: 28, borderColor: null} : {cornerRadius: 20})}, ...(island ? {flush: true, appearance: 'dark'} : {}), dismissOnAction: false,
     build: ctx => { const box = new AskBox(app, {close: () => ctx.close(), grow: () => app.popups.place(), appearance: ctx.appearance}); ctx.focus = box.entry; return box; }});
