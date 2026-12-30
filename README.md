@@ -37,13 +37,13 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 
 You need GNOME 50. Run this, then log out and back in:
 
-    curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh
+    curl -fsSL https://shellrail.space/get.sh | sh
 
 It downloads the latest [release](https://github.com/nishadcptn/shellrail/releases), installs it for your user without `sudo`, and turns it on. Run the same line again to update. You can [read the script](get.sh) first.
 
 To remove it and bring back GNOME's panel and your original dock:
 
-    curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh -s -- --uninstall
+    curl -fsSL https://shellrail.space/get.sh | sh -s -- --uninstall
 
 The side and bottom docks restyle Ubuntu Dock, so they need it installed.
 

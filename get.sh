@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install, update or remove Shellrail for the current user. No sudo needed.
-#   curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh -s -- --uninstall
+#   curl -fsSL https://shellrail.space/get.sh | sh
+#   curl -fsSL https://shellrail.space/get.sh | sh -s -- --uninstall
 set -eu
 id=shellrail@nishadcptn.github.io
 old=capsule-bar@nishadcptn.github.io  # its name until 0.4.0

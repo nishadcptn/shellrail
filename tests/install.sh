@@ -7,7 +7,7 @@ trap 'kill $web 2>/dev/null; for m in "$B/run/doc" "$B/run/gvfs"; do mountpoint 
 mkdir -p "$B"/{home,run,config,data,state,cache,bad,fake}; chmod 700 "$B/run"
 export HOME=$B/home XDG_RUNTIME_DIR=$B/run XDG_CONFIG_HOME=$B/config XDG_DATA_HOME=$B/data XDG_STATE_HOME=$B/state XDG_CACHE_HOME=$B/cache GSETTINGS_BACKEND=keyfile XDG_CURRENT_DESKTOP=ubuntu:GNOME NO_AT_BRIDGE=1 B ROOT
 unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS XAUTHORITY
-if [ "$1" = --live ]; then get() { curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh -s -- "$@"; }
+if [ "$1" = --live ]; then get() { curl -fsSL https://shellrail.space/get.sh | sh -s -- "$@"; }
 else cp "$ROOT"/dist/* "$B/bad/"; echo x >> "$B/bad/shellrail.zip"; port=$((20000 + RANDOM % 20000)); (cd "$B" && ln -s "$ROOT/dist" good && exec python3 -I -m http.server -b 127.0.0.1 $port >/dev/null 2>&1) & web=$!; sleep 1; export U=http://127.0.0.1:$port SHELLRAIL_URL=http://127.0.0.1:$port/good; get() { sh "$ROOT/get.sh" "$@"; }; fi
 export -f get; printf '#!/bin/sh\necho GNOME Shell 48.2\n' > "$B/fake/gnome-shell"; chmod +x "$B/fake/gnome-shell"
 timeout -k 3 50 dbus-run-session -- bash -c '
