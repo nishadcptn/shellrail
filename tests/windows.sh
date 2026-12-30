@@ -1,5 +1,5 @@
 # Several windows, Chrome profiles and notifications, with real clicks. Env: OPTS (dock options as JSON), NAME, STEPS.
-F=$BOX/config/capsule-bar/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null
+F=$BOX/config/shellrail/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null
 mkdir -p $BOX/data/applications "$BOX/config/google-chrome"; export WAYLAND_DISPLAY=$(ls $XDG_RUNTIME_DIR | grep -E '^wayland-[0-9]+$' | head -1)
 printf '#!/bin/sh\nexec google-chrome-stable --user-data-dir=%s --no-first-run --no-default-browser-check --ozone-platform=wayland --password-store=basic --disable-gpu --disable-sync "$@" >/dev/null 2>&1\n' $BOX/config/google-chrome > $BOX/chr; chmod +x $BOX/chr
 printf '[Desktop Entry]\nType=Application\nName=Google Chrome\nExec=%s %%U\nIcon=google-chrome\nStartupWMClass=google-chrome\nActions=new-window;new-private-window;\n[Desktop Action new-window]\nName=New Window\nExec=%s\n[Desktop Action new-private-window]\nName=New Incognito Window\nExec=%s --incognito\n' $BOX/chr $BOX/chr $BOX/chr > $BOX/data/applications/google-chrome.desktop

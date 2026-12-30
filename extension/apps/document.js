@@ -11,7 +11,7 @@ export function accent() { const ubuntu = GLib.get_os_info('ID') === 'ubuntu'; t
 /** The main configuration file: every edit is checked before it's saved, and can be undone. */
 export class Document {
     constructor(extPath, set = '') {
-        const ext = this.ext = {path: extPath}; this.path = set || `${GLib.get_user_config_dir()}/capsule-bar/config.json`; this.root = GLib.path_get_dirname(this.path); this.undos = []; this.redos = []; this.listeners = [];
+        const ext = this.ext = {path: extPath}; this.path = set || `${GLib.get_user_config_dir()}/shellrail/config.json`; this.root = GLib.path_get_dirname(this.path); this.undos = []; this.redos = []; this.listeners = [];
         if (!exists(this.path)) { GLib.mkdir_with_parents(this.root, 0o755); GLib.file_set_contents(this.path, read(`${ext.path}/default-config.json`)); } this.text = read(this.path); this.io = {home: GLib.get_home_dir(), read: p => p === this.path ? this.text : read(p), findTheme: (id, r) => [`${r}/themes/${id}`, `${ext.path}/themes/${id}`].find(d => exists(`${d}/config.json`)), findPackage: (id, v, r) => { const b = `${r}/packages/${id}`, n = v ?? ls(b).at(-1); return n && exists(`${b}/${n}/package.json`) ? `${b}/${n}` : null; }};
         this.monitor = Gio.File.new_for_path(this.path).monitor_file(0, null); this.monitor.connect('changed', () => { try { const t = read(this.path); if (t !== this.text) { this.text = t; this.changed(); } } catch { /* being replaced */ } });
     }

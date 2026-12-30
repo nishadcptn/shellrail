@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<schemalist>
-  <schema id="org.gnome.shell.extensions.capsule-bar" path="/org/gnome/shell/extensions/capsule-bar/">
-    <key name="config-path" type="s"><default>''</default><summary>Configuration file; empty uses ~/.config/capsule-bar/config.json</summary></key>
-    <key name="palette-hotkey" type="as"><default>[]</default><summary>Set from the configuration at runtime</summary></key>
-  </schema>
-</schemalist>

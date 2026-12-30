@@ -1,7 +1,7 @@
 // Counts visits and a few clicks, and records how the page is used, with PostHog: no cookies, and off when the browser asks not to be tracked.
 // It runs only on the real website. Add ?analytics=test elsewhere to try it; those events are marked "test".
 const KEY = 'phc_AowJoM5EgioT7iw9oCc67eqvtepz2ppcyeHkQQB8FyQ4', HOST = 'https://us.i.posthog.com', ASSETS = 'https://us-assets.i.posthog.com';
-const test = new URLSearchParams(location.search).get('analytics') === 'test', on = location.hostname === 'nishadcptn.github.io' || test;
+const test = new URLSearchParams(location.search).get('analytics') === 'test', on = location.hostname === 'shellrail.space' || test;
 
 if (on) {
     // Calls wait in this list until PostHog has loaded, which then takes it over.

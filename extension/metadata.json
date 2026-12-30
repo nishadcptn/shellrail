@@ -1,11 +1,11 @@
 {
-  "uuid": "capsule-bar@nishadcptn.github.io",
-  "name": "Capsule Bar",
+  "uuid": "shellrail@nishadcptn.github.io",
+  "name": "Shellrail",
   "description": "A native, configurable bar for GNOME with themes, widgets, popups, a command palette and a shelf. An independent implementation inspired by StableBar for macOS.",
   "shell-version": [
     "50"
   ],
-  "settings-schema": "org.gnome.shell.extensions.capsule-bar",
-  "version-name": "0.4.0",
-  "url": "https://github.com/nishadcptn/capsule-bar"
+  "settings-schema": "org.gnome.shell.extensions.shellrail",
+  "version-name": "0.5.0",
+  "url": "https://github.com/nishadcptn/shellrail"
 }

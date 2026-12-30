@@ -1,5 +1,5 @@
-F=$BOX/config/capsule-bar/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null; sleep 1
-gnome-extensions prefs capsule-bar@nishadcptn.github.io & sleep 3.5; sh_eval "global.display.focus_window.move_resize_frame(false,300,50,1000,840);1" >/dev/null; sleep .8; shot s0
+F=$BOX/config/shellrail/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null; sleep 1
+gnome-extensions prefs shellrail@nishadcptn.github.io & sleep 3.5; sh_eval "global.display.focus_window.move_resize_frame(false,300,50,1000,840);1" >/dev/null; sleep .8; shot s0
 look() { python3 -I -c "import json,sys;j=json.load(open(sys.argv[1]));print(sys.argv[2],j['theme']['id'],'capsules' if (j.get('groupDefaults') or {}).get('background') else 'plain',len(j['widgets']),'widgets',j.get('bar'),j.get('defaults'))" $F "$1"; }
 C() { sh_eval "global.sbClick($1,$2)" >/dev/null; sleep 1.3; }
 look start; C 800 230; look "Glass card:"; shot s1; C 990 230; look "Capsules card:"; shot s2; C 1065 130; look "undo:"; C 990 230

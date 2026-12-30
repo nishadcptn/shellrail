@@ -129,7 +129,7 @@ export class WidgetView {
 export class Bar {
     constructor(app, monitor) {
         this.app = app; this.monitor = monitor; const cfg = this.cfg = app.config.bar ?? {}, s = scaleFactor(), h = this.height = cfg.height ?? 40, bottom = this.bottom = cfg.position === 'bottom', offset = (cfg.offset ?? 0) + (this.below = this.panelSpace()); this.views = []; this._holds = 0; this.appearance = app.appearance(this);
-        this.actor = new St.Widget({name: 'capsuleBar', reactive: false, layout_manager: new Clutter.BinLayout(), width: monitor.width, height: (h + offset) * s, x: monitor.x, y: this.bottom ? monitor.y + monitor.height - (h + offset) * s : monitor.y});
+        this.actor = new St.Widget({name: 'shellrail', reactive: false, layout_manager: new Clutter.BinLayout(), width: monitor.width, height: (h + offset) * s, x: monitor.x, y: this.bottom ? monitor.y + monitor.height - (h + offset) * s : monitor.y});
         const mx = this.mx = cfg.marginHorizontal ?? cfg.margin ?? 0, my = this.my = cfg.marginVertical ?? cfg.margin ?? 0; this.wrap = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true}); this.wrap.set_style(`margin: ${this.bottom ? my : offset + my}px ${mx}px ${this.bottom ? offset + my : my}px ${mx}px;`); this.actor.add_child(this.wrap);
         this.strip = new Panel({x_expand: true, y_expand: true, reactive: true}); this.wrap.add_child(this.strip.actor); this.strip.actor.connect('button-release-event', (_a, e) => { if (e.get_button() === 3) app.contextMenu(this); return Clutter.EVENT_STOP; });
         this.sections = new Strip(); this.sections.gap = (cfg.spacing ?? 8) * s; this.strip.content.add_child(this.sections); this.sections.set_style(`padding: 0 ${cfg.inset ?? 12}px;`); this.restyle(); this._build();
@@ -148,7 +148,7 @@ export class Bar {
         for (const pos of order) {
             let run = null;
             for (const w of widgets.filter(x => x.position === pos)) {
-                const g = groupFor(w, config.groups), box = this.sections.sections[section[pos]]; let view; try { view = new WidgetView(this, w, g); } catch (e) { console.error(`[capsule-bar] widget ${w.id}: ${e.message}\n${e.stack}`); continue; } this.views.push(view); view.actor.connect('notify::width', () => this.relayout());
+                const g = groupFor(w, config.groups), box = this.sections.sections[section[pos]]; let view; try { view = new WidgetView(this, w, g); } catch (e) { console.error(`[shellrail] widget ${w.id}: ${e.message}\n${e.stack}`); continue; } this.views.push(view); view.actor.connect('notify::width', () => this.relayout());
                 if (!g) { run = null; this._divide(box); box.add_child(view.actor); continue; }
                 if (run?.name !== g) { this._divide(box); run = {name: g, panel: new Panel({y_align: A.CENTER}), views: []}; run.panel.content.orientation = Clutter.Orientation.HORIZONTAL; box.add_child(run.panel.actor); this.groups.push(run); } run.panel.content.add_child(view.actor); run.views.push(view); view.run = run;
             }

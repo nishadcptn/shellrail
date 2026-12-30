@@ -3,7 +3,7 @@
 import {NATIVE_TYPES, isObject} from './config.js';
 
 /** The online catalog's folder. gnome.store.url replaces it; empty means only the items that come with the bar. */
-export const STORE_URL = 'https://raw.githubusercontent.com/nishadcptn/capsule-bar-store/main/';
+export const STORE_URL = 'https://raw.githubusercontent.com/nishadcptn/shellrail-store/main/';
 export const KINDS = {widget: 'Widget', icons: 'Icon pack', theme: 'Theme'};
 const words = s => new Set(s.trim().split(/\s+/));
 const ID = /^[a-z0-9][a-z0-9-]{1,47}$/, VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/, SVG_NAME = /^[A-Za-z0-9][\w.+-]*-symbolic\.svg$/;

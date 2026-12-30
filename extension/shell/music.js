@@ -23,7 +23,7 @@ function cover(app, src, size, radius, wrap = {}) {
 
 /** Playlists and recent songs, kept in a file only this user can read. */
 export class Music extends Emitter {
-    constructor(app) { super(); this.app = app; this.path = `${app.stateDir}/music.json`; let d = {}; try { d = JSON.parse(readFile(this.path) || '{}'); } catch (e) { console.warn(`[capsule-bar] music.json: ${e.message}`); } const ok = l => (Array.isArray(l) ? l : []).filter(x => typeof x?.uri === 'string' && parseLink(x.uri)); this.playlists = ok(d.playlists); this.recent = ok(d.recent); }
+    constructor(app) { super(); this.app = app; this.path = `${app.stateDir}/music.json`; let d = {}; try { d = JSON.parse(readFile(this.path) || '{}'); } catch (e) { console.warn(`[shellrail] music.json: ${e.message}`); } const ok = l => (Array.isArray(l) ? l : []).filter(x => typeof x?.uri === 'string' && parseLink(x.uri)); this.playlists = ok(d.playlists); this.recent = ok(d.recent); }
     get player() { return this.app.hub.get('nowPlaying'); }
     /** Listen for songs only while a music widget and the recent list are on. */
     sync() { this._off?.(); this._off = null; const {config} = this.app; if (musicOptions(config).recent && config.widgets.some(w => w.music)) this._off = this.player.listen(() => this._heard()); else this._forget(); if (!musicOptions(config).recent && this.recent.length) { this.recent = []; this._save(); } }
@@ -44,7 +44,7 @@ export class Music extends Emitter {
     }
     async play(item) {
         const l = parseLink(item.uri); if (!l) return; if (l.app === 'web') { this.app.openTarget(l.uri); return; } const player = l.app === 'spotify' ? 'spotify' : item.app; if (player && player !== 'file' && await this.player.openUri(player, l.uri)) return;
-        if (l.app !== 'spotify') { const app = item.entry && Shell.AppSystem.get_default().lookup_app(`${item.entry}.desktop`); try { if (app) { app.get_app_info().launch_uris([l.uri], null); return; } } catch (e) { console.debug(`[capsule-bar] ${e.message}`); } this.app.openTarget(l.uri); return; }
+        if (l.app !== 'spotify') { const app = item.entry && Shell.AppSystem.get_default().lookup_app(`${item.entry}.desktop`); try { if (app) { app.get_app_info().launch_uris([l.uri], null); return; } } catch (e) { console.debug(`[shellrail] ${e.message}`); } this.app.openTarget(l.uri); return; }
         // Opening a link starts Spotify but may only show the page, so ask it to play once it's ready.
         this.app.openTarget(l.uri); let tries = 0; if (this._wait) GLib.source_remove(this._wait); this._wait = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => { if (this.player.song?.playing || ++tries > 12) { this._wait = 0; return GLib.SOURCE_REMOVE; } if (tries > 1) this.player.openUri('spotify', l.uri).then(ok => { if (ok && this._wait) { GLib.source_remove(this._wait); this._wait = 0; } }); return GLib.SOURCE_CONTINUE; });
     }

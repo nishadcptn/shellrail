@@ -21,7 +21,7 @@ export function writeFolder(dir, files) {
 const contents = (dir, names) => Object.fromEntries(names.map(n => [n, GLib.file_get_contents(`${dir}/${n}`)[1]]));
 
 export class Store {
-    constructor(doc, extPath) { this.doc = doc; this.local = `${extPath}/store`; this.cache = `${GLib.get_user_cache_dir()}/capsule-bar/store`; this.url = (doc.json?.gnome?.store?.url ?? STORE_URL).replace(/\/?$/, '/'); if (this.url === '/') this.url = ''; this.online = []; this.bundled = ls(this.local).map(id => { const dir = `${this.local}/${id}`, i = readItem(itemFiles, dir); return i.problems.length ? null : {...i.manifest, access: access(i), dir}; }).filter(Boolean); }
+    constructor(doc, extPath) { this.doc = doc; this.local = `${extPath}/store`; this.cache = `${GLib.get_user_cache_dir()}/shellrail/store`; this.url = (doc.json?.gnome?.store?.url ?? STORE_URL).replace(/\/?$/, '/'); if (this.url === '/') this.url = ''; this.online = []; this.bundled = ls(this.local).map(id => { const dir = `${this.local}/${id}`, i = readItem(itemFiles, dir); return i.problems.length ? null : {...i.manifest, access: access(i), dir}; }).filter(Boolean); }
     get items() { return mergeCatalogs(this.bundled, this.online).sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name)); }
     /** Ask the online store, when there is one. */
     async refresh() { if (!this.url) return; this.online = readCatalog(JSON.parse(new TextDecoder().decode((await curl(`${this.url}catalog.json`, 2000000)).toArray()))); }

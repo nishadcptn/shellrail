@@ -85,7 +85,7 @@ for row, (pid, (name, about, draw)) in enumerate(PACKS.items()):
     out = os.path.join(ROOT, pid); os.makedirs(out, exist_ok=True)
     for f in os.listdir(out):
         if f.endswith('.svg'): os.remove(os.path.join(out, f))
-    json.dump({'id': pid, 'name': name, 'kind': 'icons', 'version': '1.0.0', 'description': about, 'author': 'Capsule Bar'}, open(os.path.join(out, 'package.json'), 'w'), indent=2)
+    json.dump({'id': pid, 'name': name, 'kind': 'icons', 'version': '1.0.0', 'description': about, 'author': 'Shellrail'}, open(os.path.join(out, 'package.json'), 'w'), indent=2)
     for k, (n, d) in enumerate(I.items()):
         s = svg(draw(d)); open(os.path.join(out, f'{n}-symbolic.svg'), 'w').write(s)
         sheet.append(f'<g transform="translate({k % 24 * 40 + 10} {row * 170 + k // 24 * 40 + 10}) scale(1.6)">{s[s.index("<path"):s.index("</svg>")]}</g>')

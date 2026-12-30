@@ -211,7 +211,7 @@ export class Node {
 export function createNode(ctx, block, row = null) { return new Node(ctx, block, row); }
 
 /** This extension's own windows have no app file to name them. */
-export const appName = app => { const m = /^(?:window:)?io\.github\.nishadcptn\.CapsuleBar\.(\w+)$/.exec(app?.get_name() ?? ''); return m ? {Store: 'Widget Store'}[m[1]] ?? m[1] : app?.get_name(); };
+export const appName = app => { const m = /^(?:window:)?io\.github\.nishadcptn\.Shellrail\.(\w+)$/.exec(app?.get_name() ?? ''); return m ? {Store: 'Widget Store'}[m[1]] ?? m[1] : app?.get_name(); };
 export function appTexture(app, size, mode = 'color') {
     const t = app.create_icon_texture(size); t.y_align = A.CENTER;
     if (mode === 'tinted' || mode === 'pixel') { t.add_effect(new Clutter.DesaturateEffect({factor: 1})); const bc = new Clutter.BrightnessContrastEffect(); bc.set_contrast(0.15); t.add_effect(bc); }

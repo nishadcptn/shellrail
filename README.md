@@ -1,10 +1,12 @@
-# Capsule Bar
+# Shellrail
 
 A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and a command palette.
 
-**[See the website](https://nishadcptn.github.io/capsule-bar/)**, [try all 32 themes](https://nishadcptn.github.io/capsule-bar/themes.html), or [try the store’s widgets and icons](https://nishadcptn.github.io/capsule-bar/store.html) in your browser.
+**[See the website](https://shellrail.space/)**, [try all 32 themes](https://shellrail.space/themes.html), or [try the store’s widgets and icons](https://shellrail.space/store.html) in your browser.
 
-![Capsule Bar with the Capsules look and the bottom dock](docs/desktop.png)
+![Shellrail with the Capsules look and the bottom dock](docs/desktop.png)
+
+> **Shellrail was called Capsule Bar until version 0.4.0.** The install line below replaces it and keeps your settings.
 
 > **Early version.** Tested on Ubuntu 26.04 with GNOME 50 on Wayland. Expect rough edges, and please report them.
 
@@ -35,40 +37,40 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 
 You need GNOME 50. Run this, then log out and back in:
 
-    curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh
+    curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh
 
-It downloads the latest [release](https://github.com/nishadcptn/capsule-bar/releases), installs it for your user without `sudo`, and turns it on. Run the same line again to update. You can [read the script](get.sh) first.
+It downloads the latest [release](https://github.com/nishadcptn/shellrail/releases), installs it for your user without `sudo`, and turns it on. Run the same line again to update. You can [read the script](get.sh) first.
 
 To remove it and bring back GNOME's panel and your original dock:
 
-    curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh -s -- --uninstall
+    curl -fsSL https://raw.githubusercontent.com/nishadcptn/shellrail/master/get.sh | sh -s -- --uninstall
 
 The side and bottom docks restyle Ubuntu Dock, so they need it installed.
 
 <details>
 <summary>Install by hand, or from the source code</summary>
 
-Download `capsule-bar.zip` from the latest release and run:
+Download `shellrail.zip` from the latest release and run:
 
-    gnome-extensions install --force capsule-bar.zip
+    gnome-extensions install --force shellrail.zip
 
 Or, from the source (needs `glib-compile-schemas`, in Ubuntu's `libglib2.0-bin` package):
 
-    git clone https://github.com/nishadcptn/capsule-bar.git
-    cd capsule-bar
+    git clone https://github.com/nishadcptn/shellrail.git
+    cd shellrail
     ./install.sh
 
 Either way, log out and back in, then turn it on:
 
-    gnome-extensions enable capsule-bar@nishadcptn.github.io
+    gnome-extensions enable shellrail@nishadcptn.github.io
 
 </details>
 
 ## Use
 
 - Click the logo at the left end of the bar, then **Bar Settings…**, or right-click the bar.
-- The configuration is in `~/.config/capsule-bar/config.json`. A mistake in the file keeps the last working bar.
-- `extension/bin/capsule-bar --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
+- The configuration is in `~/.config/shellrail/config.json`. A mistake in the file keeps the last working bar.
+- `extension/bin/shellrail --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
 - The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, `"allScreens": true` shows the bar on every screen, and `"banners"` sets where new notifications pop up: `"right"`, `"center"` or `"left"`.
 
 ## Limits
@@ -84,7 +86,7 @@ Either way, log out and back in, then turn it on:
 
 The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files, and `tests/install.sh` tests installing them.
 
-Store items live in `extension/store`: a `package.json`, and either a `config.json` or icons. `node tools/store-index.mjs extension/store --check` applies the store’s rules, and `tools/icon-packs.py` draws the icon packs. The online store is [capsule-bar-store](https://github.com/nishadcptn/capsule-bar-store).
+Store items live in `extension/store`: a `package.json`, and either a `config.json` or icons. `node tools/store-index.mjs extension/store --check` applies the store’s rules, and `tools/icon-packs.py` draws the icon packs. The online store is [shellrail-store](https://github.com/nishadcptn/shellrail-store).
 
 ## Credits and license
 

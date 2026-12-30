@@ -31,7 +31,7 @@ export class DockStyler {
     _backup() { let all = {}; const old = readFile(this.path); if (old) { try { all = JSON.parse(old); } catch { return; } if (KEYS.every(k => k in all || !this.schema.has_key(k))) return; } for (const k of KEYS) if (!(k in all) && this.schema.has_key(k)) all[k] = this.settings.get_user_value(k)?.print(true) ?? null; writeFile(this.path, JSON.stringify(all)); }
     _set(want) { for (const [k, [t, v]] of Object.entries(want)) if (this.schema.has_key(k)) { const next = new GLib.Variant(t, v); if (!this.settings.get_value(k).equal(next)) this.settings.set_value(k, next); } }
     _restore() {
-        const text = readFile(this.path); if (!text) return; let all; try { all = JSON.parse(text); } catch (e) { console.error(`[capsule-bar] dock backup: ${e.message}`); return; }
+        const text = readFile(this.path); if (!text) return; let all; try { all = JSON.parse(text); } catch (e) { console.error(`[shellrail] dock backup: ${e.message}`); return; }
         for (const [k, v] of Object.entries(all)) if (this.schema.has_key(k)) { if (v === null) this.settings.reset(k); else this.settings.set_value(k, GLib.Variant.parse(null, v, null, null)); } Gio.Settings.sync(); GLib.unlink(this.path);
     }
     _queue() { if (this._t || this._gone) return; this._t = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => { this._t = 0; this._style(); this._loading(); this._numbers(); return GLib.SOURCE_REMOVE; }); }
