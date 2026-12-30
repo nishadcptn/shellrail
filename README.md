@@ -2,7 +2,7 @@
 
 A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and a command palette.
 
-**[See the website](https://nishadcptn.github.io/capsule-bar/)**, or [try all 32 themes in your browser](https://nishadcptn.github.io/capsule-bar/themes.html).
+**[See the website](https://nishadcptn.github.io/capsule-bar/)**, [try all 32 themes](https://nishadcptn.github.io/capsule-bar/themes.html), or [try the store’s widgets and icons](https://nishadcptn.github.io/capsule-bar/store.html) in your browser.
 
 ![Capsule Bar with the Capsules look and the bottom dock](docs/desktop.png)
 
@@ -23,9 +23,13 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Settings window** for everything, or a JSON file that reloads when you save it.
 - **Easy to undo:** turning it off brings back GNOME's panel and your original dock settings.
 
+| Widget Store | Make your own widget |
+|---|---|
+| ![The store window with widgets and icon packs](docs/store.png) | ![The New widget form, making a countdown](docs/make.png) |
+
 | Settings | Apps in the bar, Glass look |
 |---|---|
-| ![The Dock page in the settings window](docs/settings.png) | ![Apps in the bar with the Glass look](docs/in-bar.png) |
+| ![The Music page in the settings window](docs/settings-window.png) | ![Apps in the bar with the Glass look](docs/in-bar.png) |
 
 ## Install
 
