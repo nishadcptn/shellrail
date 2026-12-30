@@ -18,6 +18,8 @@ import {ASKS, ENGINES, askOptions, webSearch} from './lib/ask.js';
 import {MUSICS, musicOptions} from './lib/music.js';
 import {LOOKS, applyLook, currentLook} from './lib/looks.js';
 import {NAMES} from './lib/names.js';
+import {AGENTS, agentOptions, hooksFor} from './lib/agents.js';
+import {hasAgent, isOn, setHooks, settingsFile} from './apps/agents.js';
 
 const PLACES = {left: 'Left', notchLeft: 'Before center', center: 'Center', notchRight: 'After center', right: 'Right'}, DETAILS = new Set(['clock', 'system', 'network', 'disk', 'battery', 'calendar', 'audio', 'microphone', 'nowPlaying', 'wifi', 'bluetooth']);
 
@@ -91,7 +93,24 @@ export default class ShellrailPreferences extends ExtensionPreferences {
         const opt = new Adw.PreferencesGroup({title: 'Options'}); this._live(opt, (add, j) => {
             const o = askOptions(j), ids = ['last', 'google', ...found]; opt.visible = o.style !== 'off'; if (o.style === 'off') return; const r = new Adw.ComboRow({title: 'Start with', subtitle: 'Tab switches while you type', model: Gtk.StringList.new(['The last one used', webSearch(j)[0], ...found.map(n => ENGINES[n])]), selected: Math.max(0, ids.indexOf(o.start))}); r.connect('notify::selected', () => put('start', r.selected ? ids[r.selected] : undefined)); add(r);
             for (const [n, who] of [['claude', 'Anthropic'], ['codex', 'OpenAI']]) { const has = found.includes(n), row = new Adw.ActionRow({title: ENGINES[n], subtitle: has ? `Questions go to ${who} through your own account, and count towards its limits` : `Install the ${ENGINES[n]} command-line app and sign in to ask it here`}); row.add_suffix(new Gtk.Label({label: has ? 'Installed' : 'Not installed', css_classes: ['dim-label']})); add(row); }
-        }); page.add(opt); page.add(new Adw.PreferencesGroup({description: 'Claude and Codex can only answer here: they can’t open your files or run commands. “Open in terminal” starts a normal session, with its usual permissions. The web search follows Behavior → Command palette.'})); return page;
+        }); page.add(opt); page.add(this._agents()); page.add(new Adw.PreferencesGroup({description: 'Claude and Codex can only answer questions in Search and ask: they can’t open your files or run commands. “Open in terminal” starts a normal session, with its usual permissions. The web search follows Behavior → Command palette.'})); return page;
+    }
+    /** Permission requests in the bar. Each program's own settings file says whether it's on. */
+    _agents() {
+        const {doc} = this, g = new Adw.PreferencesGroup({title: 'Answer Claude and Codex from the bar', description: 'When one of them needs your permission in a terminal, it shows in the bar with the whole command. You allow or deny that one request. Nothing is ever allowed by itself.'}), short = p => p.replace(GLib.get_home_dir(), '~');
+        const draw = this._live(g, (add, j) => {
+            for (const n of Object.keys(AGENTS)) {
+                const has = hasAgent(n), on = has && isOn(n), r = new Adw.SwitchRow({title: AGENTS[n], sensitive: has, active: on, subtitle: !has ? `Install the ${AGENTS[n]} command-line app and start it once` : n === 'codex' ? on ? 'In Codex, type /hooks once and trust the new entries. In the terminal you’re using, it asks there.' : 'Asks in its terminal instead when that’s the window you’re using' : 'You can still answer in the terminal, too'}); let busy = false;
+                const apply = v => { try { const copy = setHooks(n, v, this.path); doc.edit(x => { x.gnome ??= {}; const any = Object.keys(AGENTS).some(isOn); x.gnome.agents = {...x.gnome.agents, on: any}; if (!any) delete x.gnome.agents.on; }); doc.say(v ? n === 'codex' ? 'Added. Now start Codex, type /hooks and trust the new entries.' : 'Added. New requests show in the bar.' : 'Removed'); return copy; } catch (e) { doc.say(e.message); doc.changed(); } return ''; };
+                r.connect('notify::active', () => { if (busy) return; if (!r.active) { apply(false); return; } this._hooksDialog(n, short(settingsFile(n)), ok => { if (ok) apply(true); else { busy = true; r.active = false; busy = false; } }); }); add(r);
+            }
+            if (agentOptions(j).on) { const r = new Adw.SwitchRow({title: 'Show them while they work', subtitle: 'Off: only when one needs you', active: agentOptions(j).working}); r.connect('notify::active', () => doc.edit(x => { x.gnome.agents = {...x.gnome.agents, working: r.active}; if (r.active) delete x.gnome.agents.working; })); add(r); }
+        }); return draw;
+    }
+    _hooksDialog(n, file, done) {
+        const view = new Gtk.TextView({editable: false, cursor_visible: false, monospace: true, wrap_mode: Gtk.WrapMode.WORD_CHAR, top_margin: 10, bottom_margin: 10, left_margin: 12, right_margin: 12}); view.buffer.text = JSON.stringify({hooks: Object.fromEntries(Object.entries(hooksFor(n, this.path)).map(([k, v]) => [k, [v]]))}, null, 2);
+        const d = new Adw.AlertDialog({heading: `Let ${AGENTS[n]} ask in the bar?`, body: `This is added to ${file}. The rest of the file stays as it is, and a copy is kept next to it. These lines run a small Shellrail program when ${AGENTS[n]} needs permission and when it starts or stops working. It sends nothing over the internet.`, extra_child: new Gtk.ScrolledWindow({child: view, height_request: 220, width_request: 460, css_classes: ['card']}), prefer_wide_layout: true});
+        d.add_response('no', 'Cancel'); d.add_response('yes', 'Add'); d.set_response_appearance('yes', Adw.ResponseAppearance.SUGGESTED); d.close_response = 'no'; d.connect('response', (_d, r) => done(r === 'yes')); d.present(this.window);
     }
     _musicPage() {
         const page = new Adw.PreferencesPage({title: 'Music', icon_name: 'folder-music-symbolic', name: 'music'}), {doc} = this, put = (k, v) => doc.edit(j => { j.gnome ??= {}; j.gnome.music ??= {}; if (v === undefined) delete j.gnome.music[k]; else j.gnome.music[k] = v; }), cards = new Map(), mark = () => { const cur = musicOptions(doc.json ?? {}).style; for (const [id, b] of cards) b.active = id === cur; };

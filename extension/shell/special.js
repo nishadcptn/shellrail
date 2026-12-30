@@ -24,6 +24,8 @@ import {dockOptions} from '../lib/dock.js';
 import {askSpec} from './ask.js';
 import {focusSpec} from './focus.js';
 import {span} from '../lib/focus.js';
+import {agentsSpec} from './agents.js';
+import {agentOptions} from '../lib/agents.js';
 
 const A = Clutter.ActorAlign;
 const matches = (map, app) => { for (const k of [app.get_id(), app.get_id().replace(/\.desktop$/, ''), appName(app)]) if (map[k] !== undefined) return map[k]; const star = Object.keys(map).filter(k => k.endsWith('*') && k !== '*' && appName(app).startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]; return star ? map[star] : map['*']; };
@@ -175,11 +177,11 @@ class LaterPanel extends Custom {
     destroy() { super.destroy(); this._off(); }
 }
 class Agents extends Special {
-    constructor(view) { super(view); this.node = createNode({...view.ctx, output: () => this.output()}, R([S('terminal'), F('text')])); this.actor.add_child(this.node.actor); this._off = this.app.agents.listen(() => { this.view.changed(); this.view.bar.relayout(); }); }
-    output() { const l = this.app.agents.list(), wait = l.filter(a => a.state === 'waiting').length, text = wait ? `${wait} waiting` : l.some(a => a.state === 'working') ? `${l.filter(a => a.state === 'working').length} working` : 'Done'; return {text, fields: {text}, values: {}, state: wait ? 'warning' : undefined, lists: {agents: l.map(a => ({...a}))}}; }
-    update(style) { this.style = style; this.visible = this.app.agents.list().length > 0; this.node.update(style); }
-    popup() { return {style: {width: 300}, layout: C([T('Agents', 'heading'), {type: 'list', source: 'agents', row: R([S('terminal'), C([F('title', 'value'), F('state', 'secondary', {fontSize: 11})], {style: {spacing: 0}})])}])}; }
-    destroy() { super.destroy(); this._off(); }
+    constructor(view) { super(view); view.actor.accessible_name = 'Claude and Codex'; this.node = createNode({...view.ctx, output: () => this.output()}, R([S('terminal'), F('text')])); this.actor.add_child(this.node.actor); const sync = () => { this.view.changed(); this.view.bar.relayout(); }; this._offs = [this.app.agents.listen(sync), this.app.onClock(sync)]; }
+    output() { const d = this.app.agents, l = d.list(), wait = d.requests.length + l.filter(a => a.state === 'waiting').length, work = d.working().length + l.filter(a => a.state === 'working').length, text = wait ? `${wait} waiting` : work ? `${work} working` : 'Done'; return {text, fields: {text}, values: {}, state: wait ? 'waiting' : undefined, busy: work, tooltip: ''}; }
+    update(style) { this.style = style; const o = this.output(); this.visible = o.state === 'waiting' || this.view.opened || this.app.agents.list().length > 0 || (o.busy > 0 && agentOptions(this.app.config).working); this.node.update(style); }
+    popup() { return agentsSpec(this.app); }
+    destroy() { super.destroy(); this._offs.forEach(f => f()); }
 }
 class QuickToggles extends SymbolWidget { constructor(v) { super(v, 'switch.2'); } popup() { return {style: {width: 330}, dismissOnAction: true, build: ctx => new QuickTogglesPanel(ctx, this.widget)}; } }
 class Shelf extends SymbolWidget { constructor(v) { super(v, 'tray', () => this.app.shelf.toggle()); } }

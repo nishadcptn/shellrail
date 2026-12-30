@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "0.9.0",
+      "notes": [
+        "Allow or deny what Claude Code and Codex ask, right from the bar",
+        "See which of them is working, and in which folder",
+        "Off until you turn it on, on the Ask page of Bar Settings"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 422178,
+      "sha256": "20cd0fe03fde0fd1f1411c57041633490b19228b52a9aeedfff5568768ec8f03",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.9.0/shellrail.zip"
+    },
+    {
       "version": "0.8.0",
       "notes": [
         "Focus mode: a timer in the bar, quiet notifications and fewer widgets",

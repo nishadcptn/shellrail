@@ -45,7 +45,8 @@ export class Focus extends Emitter {
 }
 
 export const focusSpec = app => ({style: {width: 300}, pin: false, build: ctx => app.focusMode.now ? new Running(ctx) : new Start(ctx)});
-class Panel extends Custom {
+/** Rows of buttons and labels in the popup's own colors. */
+export class Panel extends Custom {
     constructor(ctx) { super(ctx); this.mode = ctx.app.focusMode; this.paint = []; }
     refresh() {
         const ap = this.ctx.appearance, accent = parseColor(this.style.accent ?? '#0a84ff', ap), fg = css(parseColor(this.style.foreground, ap)) ?? '#fff', light = luminance(accent) > 0.6; this.c = {fg, accent: css(accent), on: light ? '#1c1c1f' : '#ffffff', card: 'rgba(128,128,128,0.18)', over: 'rgba(128,128,128,0.32)', text: textCss(this.style, ap)}; this.paint.forEach(f => f());

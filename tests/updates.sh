@@ -8,10 +8,10 @@ disk() { python3 -I -c "import json;print(json.load(open('$T/metadata.json'))['v
 list() { python3 -I - "$@" <<PY
 import json,hashlib,sys
 z=open('$W/new.zip','rb').read(); ok=hashlib.sha256(z).hexdigest(); r=lambda v,g,s: dict(version=v,gnome=[g],sha256=s,size=len(z),url='http://127.0.0.1:$P/new.zip',notes=['Update from the bar, without the terminal','Two new widgets in the store','Fixes for more than one screen'])
-json.dump({'releases':{'good':[r('0.9.0','50',ok)],'bad':[r('0.9.0','50','0'*64)],'old':[r('1.0.0','51',ok)],'none':[]}[sys.argv[1]]},open('$W/version.json','w'))
+json.dump({'releases':{'good':[r('9.9.0','50',ok)],'bad':[r('9.9.0','50','0'*64)],'old':[r('1.0.0','51',ok)],'none':[]}[sys.argv[1]]},open('$W/version.json','w'))
 PY
 }
-cp -r $T/. $W/x; sed -i 's/"version-name": "[^"]*"/"version-name": "0.9.0"/' $W/x/metadata.json; (cd $W/x && zip -qr ../new.zip .)
+cp -r $T/. $W/x; sed -i 's/"version-name": "[^"]*"/"version-name": "9.9.0"/' $W/x/metadata.json; (cd $W/x && zip -qr ../new.zip .)
 cat > $W/s.py <<'PY'
 import http.server,time,sys,os
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
