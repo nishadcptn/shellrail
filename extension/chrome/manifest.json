@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Shellrail for Google Meet",
+  "description": "Shows Google Meet's microphone, camera, hand and leave buttons in the Shellrail bar.",
+  "version": "1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtuS+6m9I7O9LIVlFPzF4e7B0mToOMZjYVOGUOQcU/HpvWmP2vKdfMMV8yqkHIomr6qmLlVcnSotnzkDXVRl7xUKolmymK+nfQKqUxYecB7pnIHEDtTbiuBxZ2J1rN+09+y0nZ0/gMbJ4E1EgEOZFq8/iUzDI7/s/iRHtj9D57lSaErmbomM/Bc99LBmoqNV6mlroYgZJgZrI/LRgt5CuhPbgD3pfUuxH3f0l+ILzTqY+PtTNOJ3vwI3eSGbB7NDAFKpJ+aOwTEyGS66QGLrv94ondUeu7TQ7pjdsiNku5v6aqYl0S17CNA3Hm3CR/ZpXAVwHTgnRiEBne4VvBKACQwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["nativeMessaging"],
+  "background": {"service_worker": "worker.js"},
+  "content_scripts": [{"matches": ["https://meet.google.com/*"], "js": ["meet.js"], "run_at": "document_idle"}]
+}

@@ -7,7 +7,7 @@ import {MUSICS} from './music.js';
 import {LOOKS} from './looks.js';
 
 /** Widgets that hold somebody's own text, commands, addresses or apps. */
-const PRIVATE = new Set(['script', 'provider', 'text', 'dockedApp', 'agents', 'dock', 'ask', 'update', 'focus', 'aerospace']);
+const PRIVATE = new Set(['script', 'provider', 'text', 'dockedApp', 'agents', 'meet', 'dock', 'ask', 'update', 'focus', 'aerospace']);
 const WIDGET = ['details', 'hideWhenIdle', 'weekNumbers', 'expandOnHover', 'display', 'priority', 'overflow', 'autoGroup'], ID = /^[\w-]{1,40}$/, FORMAT = /^[\w\s.,:'’·|-]{1,40}$/;
 const DISPLAYS = ['all', 'main', 'builtIn', 'external', 'monitor', 'vertical'];
 /** Colors, sizes and plain words. No slashes, braces or semicolons, so no paths, addresses or CSS. */

@@ -25,6 +25,7 @@ import {askSpec} from './ask.js';
 import {focusSpec} from './focus.js';
 import {span} from '../lib/focus.js';
 import {agentsSpec} from './agents.js';
+import {MeetBar} from './meet.js';
 import {agentOptions} from '../lib/agents.js';
 
 const A = Clutter.ActorAlign;
@@ -273,5 +274,5 @@ class FocusWidget extends Special {
     popup() { return focusSpec(this.app); }
     destroy() { this._offs.forEach(f => f()); super.destroy(); }
 }
-export const SPECIAL = {focus: FocusWidget, ask: AskWidget, update: UpdateButton, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
+export const SPECIAL = {meet: MeetBar, focus: FocusWidget, ask: AskWidget, update: UpdateButton, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
 void card; void PopupMenu;

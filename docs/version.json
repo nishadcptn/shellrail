@@ -1,6 +1,20 @@
 {
   "releases": [
     {
+      "version": "0.10.0",
+      "notes": [
+        "Google Meet in the bar: mute, stop your camera, raise your hand or leave without looking for the tab",
+        "Three styles, and it’s only there during a call",
+        "Turn it on in Bar Settings, on the Behavior page. It needs a small Chrome add-on, and shows you how to add it"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 442554,
+      "sha256": "610091f927f2168a16c7031b4c3ee3666fabea391ad92cac934d4ae4861b5727",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.10.0/shellrail.zip"
+    },
+    {
       "version": "0.9.1",
       "notes": [
         "Claude and Codex can ask in the bar even when their window is in use, for apps like Orca",

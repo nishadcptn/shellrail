@@ -1,0 +1,19 @@
+# Google Meet controls, with real Chrome and a pretend meeting. usage: headless.sh OUTDIR tests/meet.sh looks/capsules.json
+. <(sed -n 2,3p $ROOT/tests/input.sh) >/dev/null; X=$XDG_DATA_HOME/gnome-shell/extensions/shellrail@nishadcptn.github.io; C=$XDG_CONFIG_HOME/shellrail/config.json; export GDK_BACKEND=wayland WAYLAND_DISPLAY=$(ls $XDG_RUNTIME_DIR | grep -m1 '^wayland-[0-9]*$')
+conf() { python3 -I -c "import json;j=json.load(open('$C'));j.setdefault('gnome',{})['meet']=$1;json.dump(j,open('$C','w'))"; sleep 1.3; }
+see() { sh_eval "{const m=$APP.meet.now,v=$APP.bars[0].views.find(v=>v.widget.type==='meet');JSON.stringify([m&&[m.title,m.mic,m.cam,m.hand],!!v?.actor.visible])}"; }
+page() { curl -s "127.0.0.1:$(cat $BOX/m/port)" -d "$1"; }
+inbar() { sh_eval "{const b=$APP.bars[0].views.find(v=>v.widget.type==='meet').special.buttons['$1'].b;const [x,y]=b.get_transformed_position(),[w,h]=b.get_transformed_size();global.sbClick(x+w/2,y+h/2);1}" >/dev/null; sleep ${2:-.7}; }
+btn() { sh_eval "{const f=a=>{for(const c of a.get_children()){if(c.visible&&c.accessible_name==='$1')return c;const r=f(c);if(r)return r}};const b=f($APP.popups.current.actor);const [x,y]=b.get_transformed_position(),[w,h]=b.get_transformed_size();global.sbClick(x+w/2,y+h/2);1}" >/dev/null; sleep ${2:-.7}; }
+timebtn() { sh_eval "{const l=$APP.bars[0].views.find(v=>v.widget.type==='meet').special.time;const [x,y]=l.get_transformed_position(),[w,h]=l.get_transformed_size();global.sbClick(x+w/2,y+h/2);1}" >/dev/null; sleep .8; }
+mkdir -p $BOX/m/chrome $XDG_CONFIG_HOME/google-chrome; echo "import {setMeet, meetReady} from 'file://$X/apps/meet.js'; setMeet(true, '$X'); print('ready', meetReady());" > $BOX/on.js; gjs -m $BOX/on.js; cp -r $XDG_CONFIG_HOME/google-chrome/NativeMessagingHosts $BOX/m/chrome/
+conf "{'on':True}"; node $ROOT/tests/meet-chrome.mjs $BOX/m $X/chrome & N=$!; for i in $(seq 40); do [ -s $BOX/m/port ] && break; sleep .25; done; sleep 1; echo "chrome said hello: $(ls $XDG_STATE_HOME/shellrail/ | grep -c meet.json)"; shot hello
+echo "before joining: $(see) helper running: $(pgrep -fc "$X/apps/meet-host.js")"; page 'join()' >/dev/null; sleep 1.3; echo "joined: $(see)"; shot joined
+inbar mic; echo "muted: $(see) page $(page 'see()')"; shot muted; inbar mic; inbar cam; echo "camera off: $(see) page $(page 'see()')"; page 'document.querySelectorAll("button")[0].click()' >/dev/null; sleep .5; echo "muted in Meet: $(see)"
+page 'other tab' >/dev/null; sleep .6; timebtn; shot popup; btn 'Raise hand'; echo "from another tab: $(see) page $(page 'see()')"; shot raised; btn 'Open the meeting' 1.2; echo "opened: $(sh_eval 'global.display.focus_window?.title') $(page 'document.visibilityState')"
+gnome-extensions disable shellrail@nishadcptn.github.io; sleep .6; gnome-extensions enable shellrail@nishadcptn.github.io; sleep 1.6; echo "after a restart: $(see)"
+page 'join({named:false})' >/dev/null; sleep .5; echo "still listening: $(gdbus introspect --session --dest $(sh_eval "$APP.meet.now.sender" | grep -o ':[0-9.]*') --object-path /space/shellrail/Meet | grep -c Press)"; inbar mic; echo "other names: $(see) page $(page 'see()')"
+conf "{'on':True,'style':'all'}"; echo "after a new setting: $(see)"; shot all; page 'join({dialog:true})' >/dev/null; sleep .4; page 'other tab' >/dev/null; inbar leave 2.8; echo "leave asks first: $(see) $(page 'document.visibilityState')"
+page 'join()' >/dev/null; sleep .4; inbar leave 1; echo "left: $(see) page $(page 'log.at(-1)') helper running: $(pgrep -fc "$X/apps/meet-host.js")"
+conf "{'on':True,'style':'one'}"; page 'join()' >/dev/null; sleep 1; timebtn; shot one; page 'close' >/dev/null; sleep 1; echo "tab closed: $(see) popup open: $(sh_eval "!!$APP.popups.current")"; kill $N; sleep .5; grep -ci "native" $BOX/m/chrome.log
+sed -i 's/true, /false, /' $BOX/on.js; gjs -m $BOX/on.js; ls $XDG_CONFIG_HOME/google-chrome/NativeMessagingHosts $XDG_DATA_HOME/shellrail

@@ -3,7 +3,7 @@ import {parseColor, luminance} from './style.js';
 
 export const LENGTHS = [25, 50, 0];
 /** Getting around, the time and music stay. */
-const STAY = new Set(['appleMenu', 'workspaces', 'dock', 'dockedApp', 'clock', 'nowPlaying', 'focus', 'spacer']);
+const STAY = new Set(['appleMenu', 'workspaces', 'dock', 'dockedApp', 'clock', 'nowPlaying', 'meet', 'focus', 'spacer']);
 export const readFocus = d => { const n = (v, or) => Number.isFinite(v) ? v : or, l = d?.last ?? {}, last = {minutes: LENGTHS.includes(l.minutes) ? l.minutes : 25, silence: l.silence !== false, minimal: l.minimal !== false}; return {last, now: d?.now && Number.isFinite(d.now.start) ? {start: d.now.start, end: n(d.now.end, null), paused: n(d.now.paused, null), minutes: n(d.now.minutes, 0), silence: d.now.silence === true, minimal: d.now.minimal === true, banners: d.now.banners !== false} : null}; };
 /** Milliseconds left, or since the start when there's no end. */
 export const span = (f, now) => f.paused ?? Math.max(0, f.end === null ? now - f.start : f.end - now);
