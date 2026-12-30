@@ -5,3 +5,9 @@ gschemas.compiled
 looks/**/*.png
 
 node_modules/
+
+# Release files
+dist/
+
+# Page mock-ups
+design/

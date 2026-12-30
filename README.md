@@ -21,17 +21,36 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 
 ## Install
 
-You need GNOME 50 and `glib-compile-schemas` (on Ubuntu: `sudo apt install libglib2.0-bin`). The side and bottom docks restyle Ubuntu Dock, so they need it installed.
+You need GNOME 50. Run this, then log out and back in:
+
+    curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh
+
+It downloads the latest [release](https://github.com/nishadcptn/capsule-bar/releases), installs it for your user without `sudo`, and turns it on. Run the same line again to update. You can [read the script](get.sh) first.
+
+To remove it and bring back GNOME's panel and your original dock:
+
+    curl -fsSL https://raw.githubusercontent.com/nishadcptn/capsule-bar/master/get.sh | sh -s -- --uninstall
+
+The side and bottom docks restyle Ubuntu Dock, so they need it installed.
+
+<details>
+<summary>Install by hand, or from the source code</summary>
+
+Download `capsule-bar.zip` from the latest release and run:
+
+    gnome-extensions install --force capsule-bar.zip
+
+Or, from the source (needs `glib-compile-schemas`, in Ubuntu's `libglib2.0-bin` package):
 
     git clone https://github.com/nishadcptn/capsule-bar.git
     cd capsule-bar
     ./install.sh
 
-Log out and back in, then turn it on:
+Either way, log out and back in, then turn it on:
 
     gnome-extensions enable capsule-bar@nishadcptn.github.io
 
-To update, run `git pull` and `./install.sh`, then log out and back in. To remove it, run `./install.sh --uninstall`.
+</details>
 
 ## Use
 
@@ -51,7 +70,7 @@ To update, run `git pull` and `./install.sh`, then log out and back in. To remov
     npm test
     tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
-The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`.
+The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files, and `tests/install.sh` tests installing them.
 
 ## Credits and license
 
