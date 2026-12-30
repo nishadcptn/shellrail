@@ -1,4 +1,4 @@
-U=gnome-stable-bar@local; F=$BOX/config/gnome-stable-bar/config.json; sleep 2
+U=capsule-bar@nishadcptn.github.io; F=$BOX/config/capsule-bar/config.json; sleep 2
 work() { sh_eval 'let w=Main.layoutManager.getWorkAreaForMonitor(0); JSON.stringify([w.y,w.height,Main.panel.visible,Main.layoutManager.panelBox.visible,Main.layoutManager.panelBox.height])'; }
 echo "on:  $(work)"; COUNT='JSON.stringify([Main.layoutManager._trackedActors.length, Main.uiGroup.get_n_children(), Main.layoutManager.uiGroup.get_children().length])'
 gnome-extensions disable $U; sleep .7; echo "off: $(work) $(sh_eval "$COUNT")"; shot off

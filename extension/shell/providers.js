@@ -502,7 +502,7 @@ export class ProviderHub {
         if (!p) {
             const c = this._lookup(id); if (!c) throw new Error(`Unknown provider ${id}`);
             p = new TYPES[c.type](this, id, c); p.signature = JSON.stringify(c); this._items.set(id, p);
-            Promise.resolve().then(() => p._alive && p.start()).catch(e => { p.error = e.message; console.error(`[stable-bar] provider ${id}: ${e.message}\n${e.stack}`); });
+            Promise.resolve().then(() => p._alive && p.start()).catch(e => { p.error = e.message; console.error(`[capsule-bar] provider ${id}: ${e.message}\n${e.stack}`); });
         }
         return p;
     }

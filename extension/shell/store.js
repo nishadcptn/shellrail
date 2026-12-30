@@ -8,7 +8,7 @@ export const writeFile = (path, text) => { GLib.mkdir_with_parents(GLib.path_get
 class Emitter { constructor() { this._l = new Set(); } listen(f) { this._l.add(f); return () => this._l.delete(f); } emit() { for (const f of [...this._l]) f(); } }
 
 export class LaterStore extends Emitter {
-    constructor(app) { super(); this.app = app; this.path = `${app.stateDir}/later.json`; this.items = []; this.history = []; try { const d = JSON.parse(readFile(this.path) || '{}'); this.items = Array.isArray(d.items) ? d.items : []; this.history = Array.isArray(d.history) ? d.history : []; } catch (e) { console.error(`[stable-bar] later.json: ${e.message}`); } this._arm(); }
+    constructor(app) { super(); this.app = app; this.path = `${app.stateDir}/later.json`; this.items = []; this.history = []; try { const d = JSON.parse(readFile(this.path) || '{}'); this.items = Array.isArray(d.items) ? d.items : []; this.history = Array.isArray(d.history) ? d.history : []; } catch (e) { console.error(`[capsule-bar] later.json: ${e.message}`); } this._arm(); }
     get due() { return this.items.filter(i => i.due); }
     next(shows) { return shows === 'icon' ? null : this.items.filter(i => !i.due && i.at && (shows === 'next' || i.kind === 'timer')).sort((a, b) => a.at - b.at)[0] ?? null; }
     _save() { writeFile(this.path, JSON.stringify({items: this.items, history: this.history})); this._arm(); this.emit(); }
@@ -25,7 +25,7 @@ export class LaterStore extends Emitter {
     destroy() { if (this._t) GLib.source_remove(this._t); this._t = 0; this._l.clear(); }
 }
 
-/** Coding-agent sessions, reported by `stable-bar --agent ID STATE [TITLE]`, such as from an agent's hooks. */
+/** Coding-agent sessions, reported by `capsule-bar --agent ID STATE [TITLE]`, such as from an agent's hooks. */
 export class AgentStore extends Emitter {
     constructor(app) { super(); this.app = app; this._m = new Map(); }
     set(id, state, title) { if (!['working', 'waiting', 'done', 'ended'].includes(state)) return false; const was = this._m.get(id); if (state === 'ended') this._m.delete(id); else this._m.set(id, {id, state, title: title || was?.title || id}); if (state === 'waiting' && was?.state !== 'waiting') this.app.notify(title || was?.title || id, 'Waiting for you'); this.emit(); return true; }

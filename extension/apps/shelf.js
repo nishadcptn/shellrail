@@ -8,7 +8,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
 
-const DIR = ARGV[0] ?? `${GLib.get_user_state_dir()}/gnome-stable-bar`, STORE = `${DIR}/shelf.json`, MADE = `${DIR}/shelf`;
+const DIR = ARGV[0] ?? `${GLib.get_user_state_dir()}/capsule-bar`, STORE = `${DIR}/shelf.json`, MADE = `${DIR}/shelf`;
 const has = c => !!GLib.find_program_in_path(c);
 const exec = argv => new Promise((ok, no) => { try { const p = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE); p.communicate_utf8_async(null, null, (x, r) => { const [, out, err] = x.communicate_utf8_finish(r); if (x.get_successful()) ok(out); else no(new Error(err.trim().split('\n').at(-1) || 'It failed.')); }); } catch (e) { no(e); } });
 /** A new name in the shelf's own folder, so originals are never touched. */
@@ -48,7 +48,7 @@ const Shelf = GObject.registerClass(class Shelf extends Adw.ApplicationWindow {
     copy(i) { this.get_clipboard().set(i.path ?? i.text); this.say('Copied'); }
     async transform(a, i) { this.say(`${a.title}…`); try { const r = await a.run(i); this.add(typeof r === 'string' ? {path: r} : r); } catch (e) { this.say(e.message); } }
 });
-const app = new Adw.Application({application_id: 'local.gnomestablebar.Shelf', flags: Gio.ApplicationFlags.FLAGS_NONE});
+const app = new Adw.Application({application_id: 'io.github.nishadcptn.CapsuleBar.Shelf', flags: Gio.ApplicationFlags.FLAGS_NONE});
 // Opening it again closes it, so the bar's widget works as a switch.
 app.connect('activate', () => { const w = app.get_active_window(); if (w) w.close(); else new Shelf(app).present(); });
 app.run([]);

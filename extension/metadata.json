@@ -1,9 +1,11 @@
 {
-  "uuid": "gnome-stable-bar@local",
-  "name": "GNOME Stable Bar",
+  "uuid": "capsule-bar@nishadcptn.github.io",
+  "name": "Capsule Bar",
   "description": "A native, configurable bar for GNOME with themes, widgets, popups, a command palette and a shelf. An independent implementation inspired by StableBar for macOS.",
-  "shell-version": ["48", "49", "50"],
-  "settings-schema": "org.gnome.shell.extensions.gnome-stable-bar",
+  "shell-version": [
+    "50"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.capsule-bar",
   "version-name": "0.1.0",
-  "url": ""
+  "url": "https://github.com/nishadcptn/capsule-bar"
 }

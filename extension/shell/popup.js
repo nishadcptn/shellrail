@@ -70,7 +70,7 @@ export class PopupManager {
             this.cover.connect('button-press-event', (_a, e) => this._outside(e)); this.cover.connect('touch-event', (_a, e) => e.type() === Clutter.EventType.TOUCH_BEGIN ? this._outside(e) : Clutter.EVENT_PROPAGATE);
             this.cover.connect('key-press-event', (_a, e) => { if (e.get_key_symbol() !== Clutter.KEY_Escape) return p.custom?.key?.(e) ?? Clutter.EVENT_PROPAGATE; if (p.views.length) p.pop(); else this.close(); return Clutter.EVENT_STOP; });
             this.grab = Main.pushModal(this.cover, {actionMode: Shell.ActionMode.POPUP}); (p.ctx.focus ?? p.actor).grab_key_focus();
-            global.focus_manager.add_group(p.actor); 
+            global.focus_manager.add_group(p.actor);
         }
         this.place(); view.setOpen(true); if (spec.onOpen) this.app.perform({command: spec.onOpen}, view);
         if (this.app.motion) { const up = view.bar.bottom; p.actor.set_pivot_point(0.5, up ? 1 : 0); p.actor.opacity = 0; p.actor.scale_x = p.actor.scale_y = 0.96; p.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_CUBIC}); }

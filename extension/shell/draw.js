@@ -16,7 +16,7 @@ export const Canvas = GObject.registerClass(class SbCanvas extends St.DrawingAre
     _init(paint, params = {}) { super._init(params); this._paint = paint; }
     vfunc_repaint() {
         const cr = this.get_context(), [w, h] = this.get_surface_size(), s = scaleFactor();
-        try { cr.scale(s, s); this._paint(cr, w / s, h / s); } catch (e) { console.error(`[stable-bar] draw: ${e.message}`); } finally { cr.$dispose(); }
+        try { cr.scale(s, s); this._paint(cr, w / s, h / s); } catch (e) { console.error(`[capsule-bar] draw: ${e.message}`); } finally { cr.$dispose(); }
     }
     size(w, h) { this.set_style(`${w != null ? `width: ${w}px;` : ''}${h != null ? `height: ${h}px;` : ''}`); return this; }
 });

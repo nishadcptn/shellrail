@@ -1,34 +1,60 @@
-# Stable Bar for GNOME
+# Capsule Bar
 
-A customizable bar for GNOME Shell 48–50, inspired by [StableBar](https://github.com/stablebox/StableBar) for macOS. It's a separate, unofficial project: the code is new, while the configuration format and the 32 bundled themes come from StableBar (MIT, see `extension/themes/LICENSE-StableBar`).
+A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and a command palette.
+
+![Capsule Bar with the Capsules look and the bottom dock](docs/desktop.png)
+
+> **Early version.** Tested on Ubuntu 26.04 with GNOME 50 on Wayland. Expect rough edges, and please report them.
+
+## Features
+
+- **Three looks:** Clear, Glass and Capsules, plus 32 themes. Colors follow your GNOME accent and dark mode.
+- **Widgets:** workspaces, app menus, CPU and memory, Wi-Fi, sound, battery, media, calendar, quick toggles, scripts and more, most with a detail popup.
+- **Your dock, four ways:** Ubuntu's own, a side capsule, a bottom dock, or your apps inside the bar.
+- **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
+- **Settings window** for everything, or a JSON file that reloads when you save it.
+- **Easy to undo:** turning it off brings back GNOME's panel and your original dock settings.
+
+| Settings | Apps in the bar, Glass look |
+|---|---|
+| ![The Dock page in the settings window](docs/settings.png) | ![Apps in the bar with the Glass look](docs/in-bar.png) |
 
 ## Install
 
-    ./install.sh
-    # log out and back in
-    gnome-extensions enable gnome-stable-bar@local
+You need GNOME 50 and `glib-compile-schemas` (on Ubuntu: `sudo apt install libglib2.0-bin`). The side and bottom docks restyle Ubuntu Dock, so they need it installed.
 
-Turn it off with `gnome-extensions disable gnome-stable-bar@local`, which brings GNOME's own panel back at once. Remove it with `./install.sh --uninstall`.
+    git clone https://github.com/nishadcptn/capsule-bar.git
+    cd capsule-bar
+    ./install.sh
+
+Log out and back in, then turn it on:
+
+    gnome-extensions enable capsule-bar@nishadcptn.github.io
+
+To update, run `git pull` and `./install.sh`, then log out and back in. To remove it, run `./install.sh --uninstall`.
 
 ## Use
 
-- Right-click the bar for settings. Everything lives in `~/.config/gnome-stable-bar/config.json`, reloaded when saved. A mistake in the file keeps the last working bar.
-- **Bar Settings → Dock** restyles Ubuntu Dock as a side capsule or bottom dock, or moves your apps into the bar. Your own dock settings are saved first, and come back with “Ubuntu’s own” or when the extension is turned off.
-- **Super+Shift+Space** opens the command palette.
-- `extension/bin/stable-bar --help` lists the command line: refresh a widget, open a popup, send an event, check a file.
-- StableBar's documentation describes the configuration. `"gnome": {"hidePanel": false}` keeps GNOME’s panel with the bar below it, and `"gnome": {"allScreens": true}` shows the bar on every screen instead of only the main one.
+- Click the logo at the left end of the bar, then **Bar Settings…**, or right-click the bar.
+- The configuration is in `~/.config/capsule-bar/config.json`. A mistake in the file keeps the last working bar.
+- `extension/bin/capsule-bar --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
+- The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, and `"allScreens": true` shows the bar on every screen.
 
-## Different from StableBar
+## Limits
 
-- App menus work only for apps that publish theirs over D-Bus. Others get a basic app menu.
-- Glass is a background blur, not Liquid Glass. It doesn't follow rounded corners exactly.
-- Workspaces are GNOME's. AeroSpace, yabai and other macOS services aren't supported, and packages that call macOS commands won't work.
-- Not included: Autopilot, Contextual HUD, answering agents' permission requests, the online store, per-app volume, sound boost, ducking and rewind, `bar.flow`, `bar.picture`, pinned popups.
-- The shelf is a small window of its own.
+- App menus work only for apps that publish theirs over D-Bus. Others get a basic menu.
+- The Glass blur doesn't follow rounded corners exactly.
+- StableBar features that depend on macOS aren't supported, nor are packages that call macOS commands. Also missing: Autopilot, Contextual HUD, answering agents' permission requests, the online store, per-app volume, sound boost and pinned popups.
 
-## Test
+## Development
 
-    node --test tests/*.test.mjs
-    tests/headless.sh OUTPUT_FOLDER tests/lifecycle.sh tests/all-widgets.json
+    npm test
+    tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
-The second runs a private, invisible GNOME session. It doesn't touch yours.
+The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`.
+
+## Credits and license
+
+Inspired by [StableBar](https://github.com/stablebox/StableBar) for macOS. This is a separate, unofficial project, not affiliated with StableBar or GNOME. The code is new; the configuration format and the 32 bundled themes come from StableBar.
+
+[MIT](LICENSE). The themes keep [StableBar's MIT license](extension/themes/LICENSE-StableBar).

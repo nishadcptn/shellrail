@@ -16,7 +16,7 @@ export class DockStyler {
     constructor(app) {
         this.app = app; this.path = `${app.stateDir}/dock-backup.json`; const schema = Gio.SettingsSchemaSource.get_default().lookup(ID, true); this.settings = schema ? new Gio.Settings({settings_schema: schema}) : null; this.schema = schema;
         Main.uiGroup.connectObject('child-added', (_g, a) => { if (a.name === 'dashtodockContainer') this._queue(); }, this);
-        Shell.AppSystem.get_default().connectObject('app-state-changed', () => this._queue(), 'installed-changed', () => this._queue(), this); this._off = app.launching.listen(() => this._loading());
+        Shell.AppSystem.get_default().connectObject('app-state-changed', () => this._queue(), 'installed-changed', () => this._queue(), this); Main.uiGroup.connectObject('destroy', () => { this._gone = true; if (this._t) GLib.source_remove(this._t); this._t = 0; }, this); this._off = app.launching.listen(() => this._loading());
     }
     get docks() { return Main.uiGroup.get_children().filter(a => a.name === 'dashtodockContainer'); }
     sync() {
@@ -27,10 +27,10 @@ export class DockStyler {
     _backup() { if (GLib.file_test(this.path, GLib.FileTest.EXISTS)) return; const all = {}; for (const k of KEYS) if (this.schema.has_key(k)) all[k] = this.settings.get_user_value(k)?.print(true) ?? null; writeFile(this.path, JSON.stringify(all)); }
     _set(want) { for (const [k, [t, v]] of Object.entries(want)) if (this.schema.has_key(k)) { const next = new GLib.Variant(t, v); if (!this.settings.get_value(k).equal(next)) this.settings.set_value(k, next); } }
     _restore() {
-        const text = readFile(this.path); if (!text) return; let all; try { all = JSON.parse(text); } catch (e) { console.error(`[stable-bar] dock backup: ${e.message}`); return; }
+        const text = readFile(this.path); if (!text) return; let all; try { all = JSON.parse(text); } catch (e) { console.error(`[capsule-bar] dock backup: ${e.message}`); return; }
         for (const [k, v] of Object.entries(all)) if (this.schema.has_key(k)) { if (v === null) this.settings.reset(k); else this.settings.set_value(k, GLib.Variant.parse(null, v, null, null)); } Gio.Settings.sync(); GLib.unlink(this.path);
     }
-    _queue() { if (this._t) return; this._t = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => { this._t = 0; this._style(); this._loading(); return GLib.SOURCE_REMOVE; }); }
+    _queue() { if (this._t || this._gone) return; this._t = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => { this._t = 0; this._style(); this._loading(); return GLib.SOURCE_REMOVE; }); }
     _style() {
         const o = this.options; if (!o) return; for (const d of this.docks) {
             const off = o.style === 'bar'; d.disconnectObject(this); if (off) { d.hide(); d.connectObject('notify::visible', () => { if (d.visible) d.hide(); }, this); } else if (d._sbHidden) d.show(); d._sbHidden = off;

@@ -1,4 +1,4 @@
-D=org.gnome.shell.extensions.dash-to-dock; F=$BOX/config/gnome-stable-bar/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null
+D=org.gnome.shell.extensions.dash-to-dock; F=$BOX/config/capsule-bar/config.json; sed -n 2p $ROOT/tests/input.sh > $BOX/in.sh; . $BOX/in.sh >/dev/null
 mkdir -p $BOX/data/applications; printf '%s\n' "import Gtk from 'gi://Gtk?version=4.0'; import GLib from 'gi://GLib'; GLib.usleep(3500000); const a=new Gtk.Application({application_id:'test.Slow'}); a.connect('activate',()=>new Gtk.ApplicationWindow({application:a,title:'Slow',default_width:300,default_height:200}).present()); a.run([]);" > $BOX/slow.js
 printf '[Desktop Entry]\nType=Application\nName=Slow App\nExec=gjs -m %s\nIcon=org.gnome.Calculator\nStartupNotify=%s\n' $BOX/slow.js ${NOTIFY:-true} > $BOX/data/applications/test.Slow.desktop
 sleep 2.5; gsettings set org.gnome.shell favorite-apps "['org.gnome.Nautilus.desktop','test.Slow.desktop','org.gnome.TextEditor.desktop']"; gnome-extensions enable ubuntu-dock@ubuntu.com; sleep 2.5
