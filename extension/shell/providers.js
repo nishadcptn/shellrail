@@ -385,17 +385,41 @@ class NowPlayingProvider extends Provider {
             const p = await busProxy(Gio.DBus.session, name, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', this._cancel);
             const root = await busProxy(Gio.DBus.session, name, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2', this._cancel);
             if (!this._alive) return;
-            this._players.set(name, {p, root, seen: 0}); this.on(p, 'g-properties-changed', () => { const e = this._players.get(name); if (e) e.seen = GLib.get_monotonic_time(); this.refresh(); }); this.refresh();
+            const e = {name, p, root, seen: 0, at: 0, time: 0}; this._players.set(name, e); this.on(p, 'g-properties-changed', (_p, changed) => {
+                e.seen = GLib.get_monotonic_time(); const c = changed.deepUnpack(); if ('PlaybackStatus' in c || 'Metadata' in c || 'Rate' in c) this._where(e);
+                // Another player starting takes over from the one that was picked.
+                if ('PlaybackStatus' in c && prop(p, 'PlaybackStatus') === 'Playing' && this._picked !== name) this._picked = null; this.refresh();
+            }); this.on(p, 'g-signal', (_p, _s, signal) => { if (signal === 'Seeked') this._where(e); }); this._where(e); this.refresh();
         } catch { /* the player quit */ }
     }
     refresh() {
         const all = [...this._players.values()].filter(e => prop(e.p, 'PlaybackStatus') !== 'Stopped' && prop(e.p, 'Metadata')?.['xesam:title']);
-        all.sort((a, b) => (prop(b.p, 'PlaybackStatus') === 'Playing') - (prop(a.p, 'PlaybackStatus') === 'Playing') || b.seen - a.seen);
+        all.sort((a, b) => (b.name === this._picked) - (a.name === this._picked) || (prop(b.p, 'PlaybackStatus') === 'Playing') - (prop(a.p, 'PlaybackStatus') === 'Playing') || b.seen - a.seen);
         const e = this._current = all[0]; if (!e) { this.set({text: '', fields: {state: 'none'}}); return; }
         const m = prop(e.p, 'Metadata'), title = m['xesam:title'], artist = [m['xesam:artist']].flat().filter(Boolean).join(', '), playing = prop(e.p, 'PlaybackStatus') === 'Playing';
         this.set({text: artist ? `${title} · ${artist}` : title, icon: 'music.note', tooltip: prop(e.root, 'Identity'),
-            fields: {title, artist, album: m['xesam:album'] ?? '', artwork: m['mpris:artUrl'] ?? '', app: prop(e.root, 'Identity') ?? '', state: playing ? 'playing' : 'paused', playing: playing ? 'true' : '', playIcon: playing ? 'pause' : 'play'}, values: {}});
+            fields: {title, artist, album: m['xesam:album'] ?? '', artwork: m['mpris:artUrl'] ?? '', app: prop(e.root, 'Identity') ?? '', state: playing ? 'playing' : 'paused', playing: playing ? 'true' : '', playIcon: playing ? 'pause' : 'play', url: m['xesam:url'] ?? '', player: e.name.slice(MPRIS.length).replace(/\..*/, ''), entry: prop(e.root, 'DesktopEntry') ?? ''}, values: {}});
     }
+    /** Players don't announce their position, so ask for it and count from there. */
+    async _where(e) { try { const [v] = (await busCall(Gio.DBus.session, e.name, '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'Get', new GLib.Variant('(ss)', ['org.mpris.MediaPlayer2.Player', 'Position']))).recursiveUnpack(); e.at = Number(v) / 1e6; e.time = GLib.get_monotonic_time(); } catch { e.at = 0; e.time = 0; } }
+    syncPosition() { return this._current ? this._where(this._current) : null; }
+    /** The current song's length and position in seconds, and what its player allows. */
+    get song() {
+        const e = this._current; if (!e) return null; const m = prop(e.p, 'Metadata') ?? {}, length = Number(m['mpris:length'] ?? 0) / 1e6, playing = prop(e.p, 'PlaybackStatus') === 'Playing', at = e.time ? e.at + (playing ? (GLib.get_monotonic_time() - e.time) / 1e6 * (prop(e.p, 'Rate') || 1) : 0) : 0;
+        return {length, at: Math.max(0, length ? Math.min(at, length) : at), playing, canSeek: prop(e.p, 'CanSeek') === true && length > 0, canNext: prop(e.p, 'CanGoNext') !== false, canPrevious: prop(e.p, 'CanGoPrevious') !== false, shuffle: prop(e.p, 'Shuffle') ?? null, loop: prop(e.p, 'LoopStatus') ?? null};
+    }
+    /** Players with a song, for switching between them. */
+    get players() { return [...this._players.values()].filter(e => prop(e.p, 'PlaybackStatus') !== 'Stopped' && prop(e.p, 'Metadata')?.['xesam:title']).map(e => ({name: e.name, title: prop(e.root, 'Identity') || e.name.slice(MPRIS.length), current: e === this._current})).sort((a, b) => a.name.localeCompare(b.name)); }
+    pick(name) { this._picked = name; this.refresh(); this.syncPosition(); }
+    seek(seconds) {
+        const e = this._current; if (!e) return; const id = prop(e.p, 'Metadata')?.['mpris:trackid'], us = Math.round(seconds * 1e6), was = this.song.at, call = (method, args) => busCall(Gio.DBus.session, e.name, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', method, args).catch(() => {}).then(() => this._where(e));
+        if (id && GLib.Variant.is_object_path(id)) call('SetPosition', new GLib.Variant('(ox)', [id, us])); else call('Seek', new GLib.Variant('(x)', [Math.round((seconds - was) * 1e6)])); e.at = seconds; e.time = GLib.get_monotonic_time();
+    }
+    _write(key, value) { const e = this._current; if (e) busCall(Gio.DBus.session, e.name, '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'Set', new GLib.Variant('(ssv)', ['org.mpris.MediaPlayer2.Player', key, value])).catch(() => {}); }
+    toggleShuffle() { this._write('Shuffle', GLib.Variant.new_boolean(!this.song?.shuffle)); }
+    nextLoop() { const l = ['None', 'Playlist', 'Track']; this._write('LoopStatus', GLib.Variant.new_string(l[(l.indexOf(this.song?.loop) + 1) % 3])); }
+    /** Ask a running player to open a link. False when it isn't running or refuses. */
+    async openUri(player, uri) { const name = [...this._players.keys()].find(n => n === `${MPRIS}${player}` || n.startsWith(`${MPRIS}${player}.`)); if (!name) return false; try { await busCall(Gio.DBus.session, name, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'OpenUri', new GLib.Variant('(s)', [uri])); this._picked = name; return true; } catch { return false; } }
     command(c) {
         const method = {playPause: 'PlayPause', togglePlayPause: 'PlayPause', play: 'Play', pause: 'Pause', next: 'Next', nextTrack: 'Next', previous: 'Previous', previousTrack: 'Previous'}[c];
         if (this._current && method) busCall(Gio.DBus.session, this._current.p.g_name, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', method).catch(() => {});

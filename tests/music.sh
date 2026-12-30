@@ -1,0 +1,12 @@
+# The music player: ART holds art0.png to art2.png. The design comes from the configuration file.
+. <(sed -n 2p $ROOT/tests/input.sh) >/dev/null; sleep 1; M="$APP.hub.get('nowPlaying')"; W="$APP.bars[0].views.find(v=>v.widget.id==='music')"; P="$APP.popups.current.custom"
+gjs -m $ROOT/tests/mpris.js spotify Spotify $ART > $OUT/spotify.log 2>&1 & A=$!; sleep 1.5; shot bar
+name() { sh_eval "{const f=(a,t)=>t(a)?a:a.get_children().map(c=>f(c,t)).find(Boolean),b=f($1,a=>a.accessible_name==='$2'||a.label==='$2');if(!b)'missing $2';else{const [x,y]=b.get_transformed_position(),[w,h]=b.get_transformed_size();global.sbClick(x+w/2,y+h/2);'ok'}}" | grep -o "missing.*" ; sleep ${3:-.6}; }
+open() { sh_eval "{const v=$W,[x,y]=v.actor.get_transformed_position(),[w,h]=v.actor.get_transformed_size();global.sbClick(x+22,y+h/2);1}" >/dev/null; sleep .9; }
+name "$W.actor" Pause; echo "bar pause: $(sh_eval "$M.output.fields.state") popup stayed closed: $(sh_eval "String(!$APP.popups.current)")"; name "$W.actor" Play; open; shot panel; echo "position: $(sh_eval "String(Math.round($M.song.at))")"
+name "$P.actor" 'Shuffle off'; name "$P.actor" 'Repeat off'; sh_eval "{const s=$P.slider,[x,y]=s.get_transformed_position(),[w,h]=s.get_transformed_size();global.sbClick(x+w*.75,y+h/2);1}" >/dev/null; sleep .8; echo "after seeking: $(sh_eval "String(Math.round($M.song.at))")"; name "$P.actor" Next 9
+echo "recent: $(sh_eval "JSON.stringify($APP.music.recent.map(s=>s.title))")"
+name "$P.actor" Playlists; name "$P.actor" '+ Add'; sh_eval "$P.entry.text='nonsense';1" >/dev/null; sh_eval "global.sbKey('Return');1" >/dev/null; sleep .5; shot bad; sh_eval "$P.entry.text='https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=x';1" >/dev/null; sh_eval "global.sbKey('Return');1" >/dev/null; sleep 2.2
+sh_eval "$APP.music.playlists.push({uri:'spotify:album:0000000000000000000009',title:'A much longer playlist name here',kind:'Album',art:'$ART/art2.png',app:'spotify'});$APP.music._save();1" >/dev/null; sleep .6; T=$(sh_eval "$APP.music.playlists[0].title" | sed "s/^(true, '\"//; s/\"')$//"); echo "added: $T"
+gjs -m $ROOT/tests/mpris.js chromium Chrome > $OUT/chrome.log 2>&1 & B=$!; sleep 1; shot two; name "$P.actor" "$T"; name "$P.actor" Chrome; echo "picked: $(sh_eval "$M.output.fields.title")"; name "$P.actor" Recent; shot recent; name "$P.actor" 'Remove '"$T"; kill $A $B; sleep .8; shot none
+echo "playing gone, widget hidden: $(sh_eval "String(!$W.actor.visible)")"; cat $OUT/spotify.log; stat -c '%a' $BOX/state/capsule-bar/music.json

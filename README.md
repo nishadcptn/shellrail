@@ -14,6 +14,7 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Widgets:** workspaces, app menus, CPU and memory, Wi-Fi, sound, battery, media, calendar, quick toggles, scripts and more, most with a detail popup.
 - **Your dock, four ways:** Ubuntu's own, a side capsule, a bottom dock, or your apps inside the bar.
 - **Windows and Chrome profiles:** see an app's open windows as pictures, and open Chrome in the profile you want. Chrome doesn't tell the desktop which profile a window uses, so this works for windows opened from the dock, or once you set it yourself.
+- **Music:** control Spotify, Rhythmbox, VLC or your browser from the bar, in three designs. Pin Spotify playlists by pasting their links, and replay recent songs. The recent list stays on your computer and can be turned off.
 - **Notifications:** read, clear and act on them in the calendar popup.
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
 - **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.
@@ -62,7 +63,7 @@ Either way, log out and back in, then turn it on:
 - Click the logo at the left end of the bar, then **Bar Settings…**, or right-click the bar.
 - The configuration is in `~/.config/capsule-bar/config.json`. A mistake in the file keeps the last working bar.
 - `extension/bin/capsule-bar --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
-- The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, and `"allScreens": true` shows the bar on every screen.
+- The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, `"allScreens": true` shows the bar on every screen, and `"banners"` sets where new notifications pop up: `"right"`, `"center"` or `"left"`.
 
 ## Limits
 

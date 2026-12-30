@@ -12,6 +12,7 @@ import {createNode, setCss} from './blocks.js';
 import {Panel} from './popup.js';
 import {scaleFactor, scrollDelta} from './draw.js';
 import {SPECIAL} from './special.js';
+import {MusicBar} from './music.js';
 import {detailsFor} from './details.js';
 
 const A = Clutter.ActorAlign;
@@ -36,7 +37,7 @@ export class WidgetView {
         const {config} = this.app; this.provider = NATIVE.has(widget.type) || ['script', 'provider'].includes(widget.type) ? this.app.hub.forWidget(widget) : null; this.providerType = this.provider?.config.type;
         this.ctx = {app: this.app, config, appearance: bar.appearance, inPopup: false, widget, transition: widget.transition, output: () => this.output(), states: () => this.states(), perform: a => this.app.perform(a, this), close: () => {}};
         if (widget.type === 'spacer') { this.actor.reactive = false; return; }
-        const Special = SPECIAL[widget.type]; if (Special) { this.special = new Special(this); this.panel.content.add_child(this.special.actor); }
+        const Special = widget.music ? MusicBar : SPECIAL[widget.type]; if (Special) { this.special = new Special(this); this.panel.content.add_child(this.special.actor); }
         if (widget.overlay) { this.overlay = createNode(this.ctx, widget.overlay); this.overlay.actor.y_align = A.END; this.overlay.actor.x_expand = true; this.actor.add_child(this.overlay.actor); }
         if (this.provider) this._offs.push(this.provider.listen(() => this.changed())); if (widget.type === 'clock') this._offs.push(this.app.onClock(() => this.changed(), /s/.test((widget.format ?? '').replace(/'[^']*'/g, '')))); if (widget.type === 'activeApp') this._offs.push(this.app.onFocus(() => this.changed()));
         this.actor.connect('notify::hover', () => this._hover()); this.actor.connect('button-release-event', (_a, e) => { this.click(e.get_button(), e.get_state()); return Clutter.EVENT_STOP; });
@@ -81,7 +82,7 @@ export class WidgetView {
         this.ctx.appearance = this.bar.appearance; let visible = true;
         // On a background of its own, the shape casts the shadow and the text stays clean.
         const inner = style.background != null ? {...style, shadowColor: null} : style;
-        if (this.special) { visible = this.special.visible !== false; this.special.update(inner); } else {
+        if (this.special) { this.special.update(inner); visible = this.special.visible !== false; } else {
             const layout = this.layout(out), key = JSON.stringify(layout); if (this._key !== key) { this._key = key; this.node?.actor.destroy(); this.node = layout ? createNode(this.ctx, layout) : null; if (this.node) this.panel.content.add_child(this.node.actor); }
             this.node?.update(inner); visible = !!this.node && (!this.provider || !!this.provider.output) && (this.node.actor.get_n_children?.() === 0 || this.node.actor.get_children().some(c => c.visible));
         }
@@ -132,7 +133,7 @@ export class Bar {
         const mx = this.mx = cfg.marginHorizontal ?? cfg.margin ?? 0, my = this.my = cfg.marginVertical ?? cfg.margin ?? 0; this.wrap = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true}); this.wrap.set_style(`margin: ${this.bottom ? my : offset + my}px ${mx}px ${this.bottom ? offset + my : my}px ${mx}px;`); this.actor.add_child(this.wrap);
         this.strip = new Panel({x_expand: true, y_expand: true, reactive: true}); this.wrap.add_child(this.strip.actor); this.strip.actor.connect('button-release-event', (_a, e) => { if (e.get_button() === 3) app.contextMenu(this); return Clutter.EVENT_STOP; });
         this.sections = new Strip(); this.sections.gap = (cfg.spacing ?? 8) * s; this.strip.content.add_child(this.sections); this.sections.set_style(`padding: 0 ${cfg.inset ?? 12}px;`); this.restyle(); this._build();
-        const hide = cfg.revealOnHover, auto = hide === true || (hide && app.displayMatches(hide, monitor)); Main.layoutManager.addChrome(this.actor, {affectsStruts: !auto && cfg.keepWindowsClear !== false, trackFullscreen: cfg.showOnFullScreen !== true}); if (auto) this._autoHide();
+        const hide = cfg.revealOnHover, auto = hide === true || (hide && app.displayMatches(hide, monitor)); this.clears = !auto && cfg.keepWindowsClear !== false; Main.layoutManager.addChrome(this.actor, {affectsStruts: this.clears, trackFullscreen: cfg.showOnFullScreen !== true}); this.actor.connect('notify::visible', () => app.placeBanners()); if (auto) this._autoHide();
         this.views.forEach(v => v.update()); this.relayout();
     }
     /** When GNOME's panel is kept, a bar at the top of the same screen goes below it. */

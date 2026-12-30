@@ -25,6 +25,8 @@ import {ChromeProfiles} from './shell/windows.js';
 import {withDockWidget, dockOptions} from './lib/dock.js';
 import {withAskWidget} from './lib/ask.js';
 import {Ask} from './shell/ask.js';
+import {withMusic} from './lib/music.js';
+import {Music} from './shell/music.js';
 import {LaterStore, AgentStore, KeepAwake, ImageCache} from './shell/store.js';
 import {setIconDir, gicon} from './shell/blocks.js';
 
@@ -38,8 +40,8 @@ class App {
         if (!GLib.file_test(this.configPath, GLib.FileTest.EXISTS)) { GLib.mkdir_with_parents(this.configDir, 0o755); GLib.file_set_contents(this.configPath, readFile(`${extension.path}/default-config.json`)); }
         this.io = {home: GLib.get_home_dir(), read: p => new TextDecoder().decode(GLib.file_get_contents(p)[1]), findTheme: (id, root) => /^[\w-]+$/.test(id) ? [`${root}/themes/${id}`, `${extension.path}/themes/${id}`].find(d => GLib.file_test(`${d}/config.json`, GLib.FileTest.EXISTS)) : null, findPackage: (id, version, root) => { if (!/^[\w-]+$/.test(id)) return null; const base = `${root}/packages/${id}`; if (version && !/^[\w.+-]+$/.test(version)) return null; if (version) return GLib.file_test(`${base}/${version}/package.json`, GLib.FileTest.EXISTS) ? `${base}/${version}` : null; const names = this._ls(base).sort((a, b) => b.localeCompare(a, undefined, {numeric: true})); return names.length ? `${base}/${names[0]}` : null; }};
         this.hub = new ProviderHub(this); this.popups = new PopupManager(this); this.later = new LaterStore(this); this.agents = new AgentStore(this); this.awake = new KeepAwake(this); this.shelf = {toggle: () => this._shelf()}; this.menus = new PopupMenu.PopupMenuManager({actor: Main.layoutManager.dummyCursor}); this.context = {};
-        this.launching = new Launching(); this.chrome = new ChromeProfiles(this); this.palette = null; this._load(true); this.ask = new Ask(this); this.palette = new Palette(this); this._panel(true); this._build(); this._watch(); this._hotkey(); this.dock = new DockStyler(this); this.dock.sync();
-        this.on(Main.layoutManager.panelBox, 'notify::height', () => { if (this.bars.some(b => b.below !== b.panelSpace())) this._build(); }); this.on(Main.layoutManager, 'monitors-changed', () => this.reload()); this.on(this.iface, 'changed::color-scheme', () => this._appearance()); this.on(this.iface, 'changed::accent-color', () => this.reload()); this.on(this.background, 'changed', () => this._wallpaper()); this.on(St.ThemeContext.get_for_stage(global.stage), 'notify::scale-factor', () => this._build());
+        this.launching = new Launching(); this.chrome = new ChromeProfiles(this); this.palette = null; this._load(true); this.ask = new Ask(this); this.music = new Music(this); this.music.sync(); this.palette = new Palette(this); this._panel(true); this._build(); this._watch(); this._hotkey(); this.dock = new DockStyler(this); this.dock.sync();
+        this.on(Main.layoutManager.panelBox, 'notify::visible', () => this.placeBanners()); this.on(Main.layoutManager.panelBox, 'notify::height', () => { if (this.bars.some(b => b.below !== b.panelSpace())) this._build(); }); this.on(Main.layoutManager, 'monitors-changed', () => this.reload()); this.on(this.iface, 'changed::color-scheme', () => this._appearance()); this.on(this.iface, 'changed::accent-color', () => this.reload()); this.on(this.background, 'changed', () => this._wallpaper()); this.on(St.ThemeContext.get_for_stage(global.stage), 'notify::scale-factor', () => this._build());
         this.on(Shell.WindowTracker.get_default(), 'notify::focus-app', () => { this.focusApp = Shell.WindowTracker.get_default().focus_app; for (const f of [...this._focus]) f(); this.hub.emitEvent('frontApp', {INFO: this.focusApp?.get_name() ?? 'Desktop'}); this._profiles(); }); this.on(global.workspace_manager, 'active-workspace-changed', () => this.hub.emitEvent('workspace', {INFO: String(global.workspace_manager.get_active_workspace_index() + 1), SID: 1}));
         this.focusApp = Shell.WindowTracker.get_default().focus_app; this._sleep = Gio.DBus.system.signal_subscribe('org.freedesktop.login1', 'org.freedesktop.login1.Manager', 'PrepareForSleep', '/org/freedesktop/login1', null, 0, (_c, _s, _p, _i, _n, a) => { if (!a.deepUnpack()[0]) { this.hub.emitEvent('wake'); this._tick(); } }); this._tick(); this._wallpaper(); this._power();
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, this._api()); this._dbus.export(Gio.DBus.session, '/org/gnome/Shell/Extensions/CapsuleBar');
@@ -59,10 +61,19 @@ class App {
     /** A bad edit keeps the last working configuration; the first load falls back to the default. */
     _load(first = false) {
         try { const r = loadConfig(this.io, this.configPath, this._context(), this._screenKind()); this.config = r.config; this.files = r.files; this.theme = r.theme; this.activeProfiles = r.profiles; this.error = null; } catch (e) { this.error = e.message; console.warn(`[capsule-bar] ${e.message}`); if (first) { const r = loadConfig(this.io, `${this.extension.path}/default-config.json`); this.config = r.config; this.files = [this.configPath]; this.theme = r.theme; this.activeProfiles = []; } this.notify('The bar kept its last working configuration', e.message); return false; }
-        withAskWidget(withDockWidget(this.config)); this.dockedIds = new Set(this.config.widgets.filter(w => w.type === 'dockedApp').flatMap(w => (w.apps ?? []).map(a => a.app.endsWith('.desktop') ? a.app : `${a.app}.desktop`))); this.hub.configure(this.config); this.readProfiles(); return true;
+        withMusic(withAskWidget(withDockWidget(this.config))); this.dockedIds = new Set(this.config.widgets.filter(w => w.type === 'dockedApp').flatMap(w => (w.apps ?? []).map(a => a.app.endsWith('.desktop') ? a.app : `${a.app}.desktop`))); this.hub.configure(this.config); this.readProfiles(); this.music?.sync(); return true;
     }
     reload() { if (!this._alive) return null; this.popups.close(true); this.palette?.close(); const ok = this._load(); if (ok) { this._panel(true); this._build(); this._hotkey(); this.dock?.sync(); } this._watch(); return this.error; }
-    _build() { this.popups.close(true); this.bars.forEach(b => b.destroy()); this.bars = []; if (this.config.bar?.hidden === true) return; const {monitors, primaryMonitor} = Main.layoutManager; for (const m of this.config.gnome?.allScreens || !primaryMonitor ? monitors : [primaryMonitor]) try { this.bars.push(new Bar(this, m)); } catch (e) { console.error(`[capsule-bar] bar: ${e.message}\n${e.stack}`); } }
+    _build() { this.popups.close(true); this.bars.forEach(b => b.destroy()); this.bars = []; if (this.config.bar?.hidden === true) { this.placeBanners(); return; } const {monitors, primaryMonitor} = Main.layoutManager; for (const m of this.config.gnome?.allScreens || !primaryMonitor ? monitors : [primaryMonitor]) try { this.bars.push(new Bar(this, m)); } catch (e) { console.error(`[capsule-bar] bar: ${e.message}\n${e.stack}`); } this.placeBanners(); }
+    /** GNOME opens notifications at the very top once its panel is hidden, which is under this bar. Give them the space below it, on the side chosen in the settings. */
+    placeBanners() {
+        const lm = Main.layoutManager, tray = Main.messageTray, area = tray.get_constraints().find(c => 'workArea' in c), bin = tray._bannerBin; if (!area || !bin) return;
+        const panel = lm.panelBox.visible, bar = this._alive ? this.bars.find(b => !b._gone && !b.bottom && b.monitor.index === lm.primaryIndex && b.actor.visible) : null;
+        const side = this.config.gnome?.banners, end = global.stage.text_direction === Clutter.TextDirection.RTL ? ['END', 'START'] : ['START', 'END']; this._bannerSide ??= tray.bannerAlignment;
+        tray.bannerAlignment = !this._alive ? this._bannerSide : side === 'center' ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign[end[side === 'left' ? 0 : 1]];
+        area.workArea = panel || !!bar?.clears; const top = bar && !bar.clears ? bar.actor.height / St.ThemeContext.get_for_stage(global.stage).scale_factor - bar.below : 0;
+        bin.set_style(this._alive ? `margin: ${top}px 4px 0 4px;` : null); // as a style: GNOME resets plain margins when the first one opens
+    }
     /** Chrome's profiles are read only when the dock shows them. */
     readProfiles() { const o = dockOptions(this.config); this.chrome.refresh(o.style !== 'ubuntu' && o.profiles !== 'off'); }
     /** GNOME's own shortcut (Super+V) opens the notifications in the bar's popup while GNOME's panel is hidden. */
@@ -107,7 +118,7 @@ class App {
     }
     destroy() {
         this._alive = false; this._dbus.unexport(); if (this._bound) Main.wm.removeKeybinding('palette-hotkey'); for (const [o, id] of this._signals) o.disconnect(id); Gio.DBus.system.signal_unsubscribe(this._sleep); for (const t of ['_tickId', '_saved']) if (this[t]) GLib.source_remove(this[t]); this._monitors?.forEach(m => m.cancel()); this._batteryOff?.(); this._wifiOff?.(); this._privacyOff?.();
-        this.dock.destroy(Main.sessionMode.currentMode === 'unlock-dialog'); this.palette.destroy(); this.popups.destroy(); this.ask.destroy(); this._menu?.destroy(); this.bars.forEach(b => b.destroy()); this.bars = []; this.launching.destroy(); this.chrome.destroy(); this.later.destroy(); this.awake.destroy(); this.hub.destroy(); this._source?.destroy(); this._panel(false);
+        this.dock.destroy(Main.sessionMode.currentMode === 'unlock-dialog'); this.palette.destroy(); this.popups.destroy(); this.ask.destroy(); this.music.destroy(); this._menu?.destroy(); this.bars.forEach(b => b.destroy()); this.bars = []; this.launching.destroy(); this.chrome.destroy(); this.later.destroy(); this.awake.destroy(); this.hub.destroy(); this._source?.destroy(); this._panel(false); this.placeBanners();
     }
 }
 export default class CapsuleBarExtension extends Extension {
