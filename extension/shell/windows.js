@@ -8,7 +8,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {parseProfiles, matchWindows} from '../lib/dock.js';
 import {textCss, parseColor, css, inherited} from '../lib/style.js';
-import {symbolIcon} from './blocks.js';
+import {appName, symbolIcon} from './blocks.js';
 import {scaleFactor} from './draw.js';
 
 const A = Clutter.ActorAlign, V = Clutter.Orientation.VERTICAL, WAIT = 15000;
@@ -74,7 +74,7 @@ class WindowsPanel {
         const view = new St.Widget({layout_manager: new Clutter.BinLayout(), clip_to_allocation: true, style: `width: ${W}px; height: ${H}px; border-radius: 9px; background-color: rgba(128,128,128,0.22);`}), frame = new St.Widget({layout_manager: new Clutter.BinLayout()}); frame.add_child(view); this._picture(view, w, W * s, H * s);
         const ring = new St.Widget({x_expand: true, y_expand: true}); frame.add_child(ring); const close = new St.Button({child: symbolIcon('xmark', 11), can_focus: true, track_hover: true, accessible_name: 'Close', x_align: A.END, y_align: A.START, x_expand: true, y_expand: true}); frame.add_child(close);
         const paint = () => { const over = tile.hover || close.hover || tile.has_key_focus() || close.has_key_focus(); ring.set_style(`border-radius: 9px; border: 3px solid ${current ? ac : over ? 'rgba(160,160,160,0.7)' : 'transparent'};`); close.opacity = tile.hover || close.hover || close.has_key_focus() || current ? 255 : 0; close.set_style(`margin: 6px; padding: 5px; border-radius: 11px; color: #ffffff; background-color: ${close.hover ? '#d93a3a' : 'rgba(28,28,30,0.86)'};`); }; paint(); for (const b of [tile, close]) { b.connect('notify::hover', paint); b.connect('key-focus-in', paint); b.connect('key-focus-out', paint); }
-        const row = new St.BoxLayout({style: `spacing: 7px; width: ${W}px;`}), title = new St.Label({text: (w.title || this.entry.app.get_name()).replace(` - ${this.entry.app.get_name()}`, ''), y_align: A.CENTER, x_expand: true}); title.clutter_text.ellipsize = Pango.EllipsizeMode.END; title.set_style(`${textCss({...inherited(style), fontSize: 12, fontWeight: current ? 'bold' : 'medium'}, ap)};`);
+        const row = new St.BoxLayout({style: `spacing: 7px; width: ${W}px;`}), title = new St.Label({text: (w.title || appName(this.entry.app)).replace(` - ${appName(this.entry.app)}`, ''), y_align: A.CENTER, x_expand: true}); title.clutter_text.ellipsize = Pango.EllipsizeMode.END; title.set_style(`${textCss({...inherited(style), fontSize: 12, fontWeight: current ? 'bold' : 'medium'}, ap)};`);
         if (this.options.profiles) { const p = ctx.app.chrome.of(w), b = new St.Button({child: avatar(p, 18), can_focus: true, y_align: A.CENTER, accessible_name: p ? `Profile: ${p.name}` : 'Set this window’s profile'}); b.connect('clicked', () => this._show(w)); row.add_child(b); }
         row.add_child(title); box.add_child(frame); box.add_child(row); close.connect('clicked', () => w.delete(global.get_current_time()));
         tile.connect('clicked', (_b, n) => { if (n === 2) w.delete(global.get_current_time()); else if (n === 3 && this.options.profiles) this._show(w); else this._go(() => Main.activateWindow(w)); }); return tile;

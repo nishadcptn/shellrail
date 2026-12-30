@@ -8,6 +8,7 @@ import * as Keyboard from 'resource:///org/gnome/shell/ui/status/keyboard.js';
 import * as Calendar from 'resource:///org/gnome/shell/ui/calendar.js';
 import {bytes, rate, percent, span} from '../lib/format.js';
 import {formatDate} from '../lib/dateformat.js';
+import {pick, pickPlace, weatherOutput, daysUntil, daysText, readZones} from '../lib/feeds.js';
 
 const decoder = new TextDecoder();
 export function readFile(path) {
@@ -141,18 +142,49 @@ class StreamProvider extends CommandProvider {
 /** `output` maps names to dotted paths in the JSON response: {text: "current.temp", fields: {wind: "current.wind"}}. */
 class HttpProvider extends Provider {
     start() { this.refresh(); this.every(this.config.interval ?? 60, () => this.refresh()); }
+    /** Right after logging in there may be no connection yet. */
+    _again() { if (this._got || this._soon) return; this._soon = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 20, () => { this._timers.delete(this._soon); this._soon = 0; this.refresh(); return GLib.SOURCE_REMOVE; }); this._timers.add(this._soon); }
     async refresh() {
         const headers = Object.entries(this.config.headers ?? {}).flatMap(([k, v]) => ['-H', `${k}: ${v}`]);
         if (!/^https?:\/\//.test(this.config.url ?? '')) { this.set({text: '', error: 'http providers need an http(s) url.'}); return; }
         const r = await run(null, {}, {argv: ['curl', '-fsSL', '--max-time', String(this.config.timeout ?? 15), ...headers, '--', this.config.url], cancellable: this._cancel});
         if (!this._alive) return;
-        if (!r.ok) { this.set({...(this.output ?? {}), error: r.stderr.trim() || 'Request failed.'}); return; }
+        if (!r.ok) { this.error = r.stderr.trim() || 'Request failed.'; this.set({text: '–', ...(this.output ?? {}), error: this.error}); this._again(); return; } this._got = true; this.error = null;
         let json; try { json = JSON.parse(r.stdout); } catch { json = {body: r.stdout}; }
         const at = p => String(p).split('.').reduce((o, k) => o?.[k], json);
         const map = (o, f) => Object.fromEntries(Object.entries(o ?? {}).map(([k, p]) => [k, f(at(p))]));
         const out = this.config.output ?? {};
-        this.set({text: out.text ? String(at(out.text) ?? '') : undefined, icon: out.icon, fields: map(out.fields, v => String(v ?? '')), values: map(out.values, Number)});
+        const field = p => typeof p === 'object' && p ? pick(json, p) : String(at(p) ?? '');
+        this.set({text: out.text ? field(out.text) : undefined, icon: out.icon, fields: Object.fromEntries(Object.entries(out.fields ?? {}).map(([k, p]) => [k, field(p)])), values: map(out.values, Number)});
     }
+}
+
+const curl = (url, cancellable) => run(null, {}, {argv: ['curl', '-fsSL', '--max-time', '15', '--proto', '=https', '--', url], cancellable});
+/** The weather at a place, from Open-Meteo, which needs no account. */
+class WeatherProvider extends HttpProvider {
+    start() { this.refresh(); this.every(Math.max(600, this.config.interval ?? 1800), () => this.refresh()); }
+    async refresh() {
+        const wanted = String(this.config.place ?? '').trim(), fail = t => { if (!this._alive) return; this.error = t; this.set({text: '–', icon: 'cloud', ...(this.output ?? {}), error: t}); }; if (!wanted) { fail('Choose a city in the store’s settings for Weather.'); return; }
+        try {
+            if (!this._place) { const r = await curl(`https://geocoding-api.open-meteo.com/v1/search?count=20&name=${encodeURIComponent(wanted.split(',')[0].trim())}`, this._cancel); if (!r.ok) throw new Error('No connection to the weather service.'); this._place = pickPlace(JSON.parse(r.stdout).results, wanted); if (!this._place) { fail(`No place called “${wanted}” was found.`); return; } }
+            const p = this._place, r = await curl(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5${this.config.units === 'fahrenheit' ? '&temperature_unit=fahrenheit' : ''}`, this._cancel); if (!r.ok) throw new Error('No connection to the weather service.');
+            const out = weatherOutput(JSON.parse(r.stdout), [p.name, p.country].filter(Boolean).join(', '), t => new Date(`${t}T12:00:00`).toLocaleDateString('en-US', {weekday: 'short'})); if (!this._alive) return; this._got = true; this.error = null; this.set({...out, tooltip: `${out.fields.words} in ${p.name}`});
+        } catch (e) { if (this._alive) { fail(e.message); this._again(); } }
+    }
+}
+class CountdownProvider extends Provider {
+    start() { this._off = this.hub.app.onClock(() => this.refresh()); this.refresh(); }
+    refresh() { const n = daysUntil(this.config.until), text = daysText(n); if (text !== this.output?.text) this.set({text, fields: {days: String(n ?? '')}}); }
+    destroy() { super.destroy(); this._off?.(); }
+}
+let zoneNames = null;
+class ClocksProvider extends Provider {
+    start() { zoneNames ??= Intl.supportedValuesOf('timeZone'); this._zones = readZones(this.config.zones, zoneNames); this._off = this.hub.app.onClock(() => this.refresh()); this.on(this.hub.app.iface, 'changed::clock-format', () => this.refresh()); this.refresh(); }
+    refresh() {
+        const now = new Date(), half = this.hub.app.iface.get_string('clock-format') === '12h', rows = this._zones.map(z => z.zone ? {city: z.city, time: formatDate(now, half ? 'h:mm a' : 'HH:mm', {timeZone: z.zone}), day: formatDate(now, 'EEEE', {timeZone: z.zone})} : {city: z.city, time: '–', day: 'Not found. Try a big city nearby.'}), [first] = rows;
+        const key = JSON.stringify(rows); if (key === this._key) return; this._key = key; this.set({text: first ? `${first.city} ${first.time}` : 'No cities', fields: first ?? {}, lists: {zones: rows}});
+    }
+    destroy() { super.destroy(); this._off?.(); }
 }
 
 class SystemProvider extends Provider {
@@ -506,7 +538,7 @@ class MergeProvider extends Provider {
 }
 
 const TYPES = {command: CommandProvider, stream: StreamProvider, http: HttpProvider, system: SystemProvider, disk: DiskProvider, network: NetworkProvider, battery: BatteryProvider, audio: AudioProvider, microphone: AudioProvider,
-    privacy: PrivacyProvider, nowPlaying: NowPlayingProvider, inputSource: InputSourceProvider, wifi: WifiProvider, bluetooth: BluetoothProvider, calendar: CalendarProvider, merge: MergeProvider};
+    privacy: PrivacyProvider, nowPlaying: NowPlayingProvider, inputSource: InputSourceProvider, wifi: WifiProvider, bluetooth: BluetoothProvider, calendar: CalendarProvider, merge: MergeProvider, weather: WeatherProvider, countdown: CountdownProvider, clocks: ClocksProvider};
 
 export class ProviderHub {
     constructor(app) { this.app = app; this._items = new Map(); this._events = new Map(); this._next = 1; }

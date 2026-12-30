@@ -1,0 +1,76 @@
+{
+  "id": "coin-price",
+  "name": "Coin price",
+  "kind": "widget",
+  "version": "1.0.0",
+  "description": "One coin and its change today",
+  "sample": {
+    "icon": "dollarsign.circle",
+    "text": "$64,210"
+  },
+  "settings": {
+    "coin": {
+      "title": "Coin",
+      "type": "choice",
+      "default": "bitcoin",
+      "options": [
+        {
+          "value": "bitcoin",
+          "title": "Bitcoin"
+        },
+        {
+          "value": "ethereum",
+          "title": "Ethereum"
+        },
+        {
+          "value": "solana",
+          "title": "Solana"
+        },
+        {
+          "value": "ripple",
+          "title": "XRP"
+        },
+        {
+          "value": "dogecoin",
+          "title": "Dogecoin"
+        },
+        {
+          "value": "cardano",
+          "title": "Cardano"
+        }
+      ]
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "choice",
+      "default": "usd",
+      "options": [
+        {
+          "value": "usd",
+          "title": "US dollar"
+        },
+        {
+          "value": "eur",
+          "title": "Euro"
+        },
+        {
+          "value": "inr",
+          "title": "Indian rupee"
+        },
+        {
+          "value": "gbp",
+          "title": "British pound"
+        },
+        {
+          "value": "cad",
+          "title": "Canadian dollar"
+        },
+        {
+          "value": "jpy",
+          "title": "Japanese yen"
+        }
+      ]
+    }
+  },
+  "author": "Capsule Bar"
+}

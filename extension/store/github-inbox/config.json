@@ -1,0 +1,12 @@
+{
+  "templates": {
+    "github-inbox": {
+      "type": "script",
+      "command": "gh api notifications --jq length",
+      "interval": 300,
+      "icon": "bell",
+      "tooltip": "GitHub notifications",
+      "open": "https://github.com/notifications"
+    }
+  }
+}

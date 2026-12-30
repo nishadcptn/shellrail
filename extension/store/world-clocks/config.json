@@ -1,0 +1,65 @@
+{
+  "providers": {
+    "world-clocks": {
+      "type": "clocks",
+      "zones": "@setting.zones"
+    }
+  },
+  "templates": {
+    "world-clocks": {
+      "type": "provider",
+      "provider": "world-clocks",
+      "icon": "globe",
+      "popup": {
+        "style": {
+          "width": 260
+        },
+        "layout": {
+          "type": "column",
+          "children": [
+            {
+              "type": "list",
+              "source": "zones",
+              "style": {
+                "spacing": 10
+              },
+              "row": {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "column",
+                    "children": [
+                      {
+                        "type": "field",
+                        "field": "city",
+                        "style": {
+                          "fontWeight": "bold"
+                        }
+                      },
+                      {
+                        "type": "field",
+                        "field": "day",
+                        "role": "secondary"
+                      }
+                    ],
+                    "style": {
+                      "spacing": 1
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "time",
+                    "fitWidth": true,
+                    "style": {
+                      "fontSize": 20
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {groupFor} from '../lib/config.js';
 import {resolveStyle, boxCss, padding, parseColor, css, textCss, ruleState, inherited} from '../lib/style.js';
 import {formatDate, splitPattern} from '../lib/dateformat.js';
-import {createNode, setCss} from './blocks.js';
+import {appName, createNode, setCss} from './blocks.js';
 import {Panel} from './popup.js';
 import {scaleFactor, scrollDelta} from './draw.js';
 import {SPECIAL} from './special.js';
@@ -50,7 +50,7 @@ export class WidgetView {
         if (this.provider) return this.provider.output ?? {fields: {}, values: {}};
         if (this.special?.output) return this.special.output();
         if (w.type === 'clock') { const now = new Date(), format = w.format ?? 'EEE d MMM  HH:mm', p = splitPattern(format), o = {timeZone: w.timeZone}; return {text: formatDate(now, format, o), icon: w.icon, fields: {date: formatDate(now, p.date, o), time: formatDate(now, p.time, o)}, values: {}}; }
-        if (w.type === 'activeApp') return {text: this.app.focusApp?.get_name() ?? 'Desktop', icon: w.icon, fields: {}, values: {}};
+        if (w.type === 'activeApp') return {text: appName(this.app.focusApp) ?? 'Desktop', icon: w.icon, fields: {}, values: {}};
         return {text: w.text ?? '', icon: w.icon, fields: {}, values: {}};
     }
     get dataState() { const o = this.output(); return o.state && !['hover', 'open', 'focused', 'visible', 'empty', 'mode'].includes(o.state) ? o.state : ruleState(this.widget.rules, o); }

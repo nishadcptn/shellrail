@@ -1,0 +1,15 @@
+{
+  "id": "github-inbox",
+  "name": "GitHub inbox",
+  "kind": "widget",
+  "version": "1.0.0",
+  "description": "How many notifications are waiting",
+  "needs": [
+    "gh"
+  ],
+  "sample": {
+    "icon": "bell",
+    "text": "3"
+  },
+  "author": "Capsule Bar"
+}

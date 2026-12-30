@@ -6,8 +6,8 @@ export const WIDGET_TYPES = ['workspaces', 'aerospace', 'activeApp', 'appMenu', 
     'bluetooth', 'audio', 'microphone', 'nowPlaying', 'calendar', 'disk', 'inputSource', 'privacy', 'dockedApp', 'dock', 'dropShelf',
     'agents', 'ask', 'spacer'];
 export const PROVIDER_TYPES = ['command', 'stream', 'http', 'system', 'network', 'wifi', 'battery', 'bluetooth', 'audio',
-    'inputSource', 'microphone', 'nowPlaying', 'privacy', 'calendar', 'disk', 'merge'];
-export const NATIVE_TYPES = PROVIDER_TYPES.filter(t => !['command', 'stream', 'http', 'merge'].includes(t));
+    'inputSource', 'microphone', 'nowPlaying', 'privacy', 'calendar', 'disk', 'merge', 'weather', 'countdown', 'clocks'];
+export const NATIVE_TYPES = PROVIDER_TYPES.filter(t => !['command', 'stream', 'http', 'merge', 'weather', 'countdown', 'clocks'].includes(t));
 export const POSITIONS = ['left', 'notchLeft', 'center', 'notchRight', 'right'];
 export const BLOCK_TYPES = ['row', 'column', 'text', 'field', 'graph', 'list', 'button', 'slider', 'toggle', 'segmented', 'chooser',
     'search', 'input', 'menu', 'divider', 'image', 'symbol', 'progress', 'ring', 'equalizer', 'battery', 'systemHalo',
@@ -227,10 +227,12 @@ function expandTemplate(widget, templates, stack = []) {
     return merge(expandTemplate(templates[name], templates, [...stack, name]), own);
 }
 
-const substituteSettings = (v, settings) => {
+/** "@setting.name" alone, or {@setting.name} inside a longer text; in web addresses the value is escaped. */
+const substituteSettings = (v, settings, key = '') => {
     if (typeof v === 'string' && v.startsWith('@setting.')) return settings[v.slice(9)] ?? '';
-    if (Array.isArray(v)) return v.map(x => substituteSettings(x, settings));
-    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, substituteSettings(x, settings)])) : v;
+    if (typeof v === 'string') return v.includes('{@setting.') ? v.replace(/\{@setting\.(\w+)\}/g, (_m, k) => ['url', 'open'].includes(key) ? encodeURIComponent(settings[k] ?? '') : settings[k] ?? '') : v;
+    if (Array.isArray(v)) return v.map(x => substituteSettings(x, settings, key));
+    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, substituteSettings(x, settings, k)])) : v;
 };
 
 function loadPackage(io, sel, root, files) {
@@ -247,12 +249,12 @@ function loadPackage(io, sel, root, files) {
 
 /**
  * io: {home, read(path) → string, findTheme(id, root) → directory or null, findPackage(id, version, root) → directory or null}
- * Returns {config, files, profiles, theme}. Throws ConfigError with a message naming the property.
+ * `tweak(main)` may change the main file's contents first. Returns {config, files, profiles, theme}. Throws ConfigError with a message naming the property.
  */
-export function loadConfig(io, path, context = {}, screen = null) {
+export function loadConfig(io, path, context = {}, screen = null, tweak = null) {
     const files = new Set();
     const root = dirname(path);
-    const main = readWithIncludes(io, path, files);
+    const main = readWithIncludes(io, path, files); tweak?.(main);
     const screenConfig = screen ? main.screens?.[screen] : null;
     const selected = screenConfig?.theme ?? main.theme;
     const themeId = selected && selected.enabled !== false ? selected.id : 'built-in';

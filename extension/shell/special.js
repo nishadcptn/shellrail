@@ -12,7 +12,7 @@ import {zoomOutActor} from 'resource:///org/gnome/shell/ui/iconGrid.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {resolveStyle, boxCss, textCss, padding, parseColor, css, inherited, contentShadow} from '../lib/style.js';
-import {createNode, setCss, gicon, appTexture} from './blocks.js';
+import {appName, createNode, setCss, gicon, appTexture} from './blocks.js';
 import {QuickTogglesPanel, Custom, card, T, F, S, R, C, D} from './details.js';
 import {countdown, parseLater} from '../lib/later.js';
 import {formatDate} from '../lib/dateformat.js';
@@ -24,7 +24,7 @@ import {dockOptions} from '../lib/dock.js';
 import {askSpec} from './ask.js';
 
 const A = Clutter.ActorAlign;
-const matches = (map, app) => { for (const k of [app.get_id(), app.get_id().replace(/\.desktop$/, ''), app.get_name()]) if (map[k] !== undefined) return map[k]; const star = Object.keys(map).filter(k => k.endsWith('*') && k !== '*' && app.get_name().startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]; return star ? map[star] : map['*']; };
+const matches = (map, app) => { for (const k of [app.get_id(), app.get_id().replace(/\.desktop$/, ''), appName(app)]) if (map[k] !== undefined) return map[k]; const star = Object.keys(map).filter(k => k.endsWith('*') && k !== '*' && appName(app).startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]; return star ? map[star] : map['*']; };
 
 class Special {
     constructor(view, actor = new St.BoxLayout({y_align: A.CENTER})) { this.view = view; this.app = view.app; this.widget = view.widget; this.actor = actor; this._signals = []; }
@@ -94,7 +94,7 @@ class AppleMenu extends SymbolWidget {
     constructor(view) { super(view, 'apple.logo'); if (!view.widget.icon && GLib.get_os_info('ID') === 'ubuntu') this.icon.gicon = new Gio.ThemedIcon({name: 'view-app-grid-ubuntu-symbolic'}); }
     update(style) { super.update({...style, iconSize: (style.iconSize ?? 13) + 2}); }
     click() { const {app, widget: w} = this; if (w.click === 'systemSettings') { app.openTarget('settings:'); return; } if (w.click === 'lockScreen') { app.system('activateLockScreen'); return; }
-        app.choose(this.view.actor, [{title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
+        app.choose(this.view.actor, [{title: 'About This Computer', icon: 'info.circle', run: () => app.openTarget('settings:about')}, null, {title: 'System Settings…', icon: 'gear', run: () => app.openTarget('settings:')}, {title: 'Bar Settings…', icon: 'menubar.rectangle', run: () => app.openSettings()}, {title: 'Widget Store…', icon: 'plus', run: () => app.openStore()}, {title: 'App Store…', icon: 'shippingbox', run: () => app.openTarget('snap-store_snap-store.desktop', 'org.gnome.Software.desktop')}, null, {title: 'All Apps', icon: 'square.grid.3x3', run: () => Main.overview.showApps()}, {title: 'Overview', icon: 'macwindow', run: () => Main.overview.toggle()}, {title: 'Force Quit…', icon: 'xmark.circle', run: () => app.openTarget('org.gnome.SystemMonitor.desktop')}, null, {title: 'Suspend', icon: 'zzz', run: () => app.system('activateSuspend')}, {title: 'Restart…', icon: 'arrow.clockwise', run: () => app.system('activateRestart')}, {title: 'Power Off…', icon: 'power', run: () => app.system('activatePowerOff')}, null, {title: 'Lock Screen', icon: 'lock', run: () => app.system('activateLockScreen')}, {title: 'Log Out…', icon: 'rectangle.portrait.and.arrow.right', run: () => app.system('activateLogout')}]); }
 }
 
 /** The focused app's name with its menus: its own menu bar when it exports one, else its actions and window controls. */
@@ -105,11 +105,11 @@ class AppMenuWidget extends Special {
     update(style) {
         this.style = style; const app = this.app.focusApp, win = global.display.focus_window, open = this.widget.expandOnHover && !this.view.hovered, key = `${app?.get_id()}${win?.get_id()}${open}${JSON.stringify(style)}${this.view.ctx.appearance}`; if (key === this._key) return; this._key = key; this.actor.destroy_all_children(); this._model = null;
         const title = (text, bold, run) => { const b = new St.Button({label: text, can_focus: true, y_align: A.CENTER}), sh = contentShadow(style, this.view.ctx.appearance), paint = h => b.set_style(`${textCss({...style, fontWeight: bold ? 'bold' : style.fontWeight}, this.view.ctx.appearance)}; padding: 0 7px; border-radius: 6px; ${sh ? `text-shadow: ${sh};` : ''} background-color: ${h ? 'rgba(128,128,128,0.25)' : 'transparent'};`); paint(false); b.connect('notify::hover', () => paint(b.hover)); b.connect('clicked', () => run(b)); this.actor.add_child(b); };
-        title(app?.get_name() ?? 'Desktop', true, b => this._appMenu(b, app)); if (!app || open) return; const path = win?.get_gtk_menubar_object_path(), bus = win?.get_gtk_unique_bus_name();
+        title(appName(app) ?? 'Desktop', true, b => this._appMenu(b, app)); if (!app || open) return; const path = win?.get_gtk_menubar_object_path(), bus = win?.get_gtk_unique_bus_name();
         if (path && bus) { const model = this._model = Gio.DBusMenuModel.get(Gio.DBus.session, bus, path), fill = () => { if (this._model !== model || this.view._dead) return; this.actor.get_children().slice(1).forEach(c => c.destroy()); for (let i = 0; i < model.get_n_items(); i++) { const label = model.get_item_attribute_value(i, 'label', null)?.unpack(), sub = model.get_item_link(i, 'submenu'); if (label && sub) title(label.replace(/_/g, ''), false, b => this._model_(b, sub, win, bus)); } this.view.bar.relayout(); }; this.on(model, 'items-changed', fill); fill(); if (model.get_n_items()) return; }
         const info = app.get_app_info(), acts = info?.list_actions() ?? []; if (acts.length) title('File', false, b => this.app.choose(b, acts.map(a => ({title: info.get_action_name(a), run: () => app.launch_action(a, global.get_current_time(), -1)})))); if (win) title('Window', false, b => this._window(b, win, app));
     }
-    _appMenu(b, app) { if (!app) return; this.app.choose(b, [{title: `New ${app.get_name()} Window`, run: () => app.open_new_window(-1), off: !app.can_open_new_window()}, null, {title: `Hide ${app.get_name()}`, run: () => app.get_windows().forEach(w => w.minimize())}, {title: 'App Details', run: () => this.app.openTarget('settings:applications')}, null, {title: `Quit ${app.get_name()}`, run: () => app.request_quit()}]); }
+    _appMenu(b, app) { if (!app) return; this.app.choose(b, [{title: `New ${appName(app)} Window`, run: () => app.open_new_window(-1), off: !app.can_open_new_window()}, null, {title: `Hide ${appName(app)}`, run: () => app.get_windows().forEach(w => w.minimize())}, {title: 'App Details', run: () => this.app.openTarget('settings:applications')}, null, {title: `Quit ${appName(app)}`, run: () => app.request_quit()}]); }
     _window(b, w, app) { const max = w.is_maximized(), n = global.workspace_manager.n_workspaces; this.app.choose(b, [{title: 'Minimize', run: () => w.minimize(), off: !w.can_minimize()}, {title: max ? 'Restore' : 'Maximize', run: () => max ? w.unmaximize() : w.maximize(), off: !w.can_maximize()}, {title: w.is_above() ? 'Not Always on Top' : 'Always on Top', run: () => w.is_above() ? w.unmake_above() : w.make_above()}, null, ...Array.from({length: n}, (_, i) => ({title: `Move to Workspace ${i + 1}`, checked: w.get_workspace().index() === i, run: () => w.change_workspace_by_index(i, false)})), null, ...app.get_windows().slice(0, 12).map(x => ({title: x.title ?? '', checked: x === w, run: () => Main.activateWindow(x)})), null, {title: 'Close', run: () => w.delete(global.get_current_time())}]); }
     /** An exported GMenu, with its actions sent back to the app. */
     _model_(b, model, win, bus) {
@@ -189,8 +189,8 @@ class Dock extends Special {
     /** One icon per app, or one per Chrome profile plus one for windows whose profile isn't known. */
     entries(o) {
         const {chrome} = this.app; return this.list().flatMap(app => {
-            const id = app.get_id(); if (o.profiles !== 'icons' || !chrome.handles(app)) return [{key: id, app, name: app.get_name(), windows: () => windowsOf(app)}];
-            const rest = () => windowsOf(app).filter(w => !chrome.of(w)); return [...chrome.list.map(profile => ({key: `${id}#${profile.dir}`, app, profile, name: `${app.get_name()}: ${profile.name}`, windows: () => windowsOf(app).filter(w => chrome.of(w)?.dir === profile.dir)})), ...(rest().length ? [{key: id, app, name: app.get_name(), windows: rest}] : [])];
+            const id = app.get_id(); if (o.profiles !== 'icons' || !chrome.handles(app)) return [{key: id, app, name: appName(app), windows: () => windowsOf(app)}];
+            const rest = () => windowsOf(app).filter(w => !chrome.of(w)); return [...chrome.list.map(profile => ({key: `${id}#${profile.dir}`, app, profile, name: `${appName(app)}: ${profile.name}`, windows: () => windowsOf(app).filter(w => chrome.of(w)?.dir === profile.dir)})), ...(rest().length ? [{key: id, app, name: appName(app), windows: rest}] : [])];
         });
     }
     update(style) {
@@ -212,7 +212,7 @@ class Dock extends Special {
     clickAt(x, y, button, openKey) { const hit = this.buttons?.find(([b]) => { const [ax, ay] = b.get_transformed_position(), [w, h] = b.get_transformed_size(); return x >= ax && x < ax + w && y >= ay && y < ay + h; }); if (hit && (button !== 1 || hit[1].key !== openKey)) this._press(hit[1], hit[0], hit[2], button); }
     _launch(a, icon) { if (this.app.motion) zoomOutActor(icon); a.activate(); this.app.launching.start(a); }
     _appsButton(size, style, ap) {
-        const icon = new St.Icon({icon_name: 'view-app-grid-symbolic', icon_size: Math.round(size * 0.8)}), b = new St.Button({child: icon, can_focus: true, track_hover: true, y_align: A.CENTER, accessible_name: 'All Apps'}), paint = () => b.set_style(`${textCss(style, ap)}; padding: 2px 6px; border-radius: 8px; background-color: ${b.hover ? 'rgba(128,128,128,0.35)' : 'transparent'};`); paint();
+        const icon = new St.Icon({gicon: gicon('view-app-grid-symbolic'), icon_size: Math.round(size * 0.8)}), b = new St.Button({child: icon, can_focus: true, track_hover: true, y_align: A.CENTER, accessible_name: 'All Apps'}), paint = () => b.set_style(`${textCss(style, ap)}; padding: 2px 6px; border-radius: 8px; background-color: ${b.hover ? 'rgba(128,128,128,0.35)' : 'transparent'};`); paint();
         b.connect('notify::hover', () => { paint(); if (b.hover) this._name({get_name: () => 'All Apps'}, b); else this._hideName(); }); b.connect('clicked', () => { this._hideName(); const {overview} = Main; if (overview.visible && overview.dash.showAppsButton.checked) overview.hide(); else overview.showApps(); }); return b;
     }
     /** Show an app's windows, or bring it forward, step through its windows, or minimize its only one. */
@@ -227,7 +227,7 @@ class Dock extends Special {
         const titles = wins.length && (wins.length === 1 || this.o.click === 'next') ? [...(has ? [null] : []), ...wins.map(w => ({title: (w.title ?? '').slice(0, 50), run: () => Main.activateWindow(w)}))] : [], whose = has && wins.length === 1 ? [{title: 'This window’s profile', submenu: () => chrome.list.map(p => ({title: p.name, checked: chrome.of(wins[0])?.dir === p.dir, run: () => chrome.set(wins[0], p)}))}] : [];
         this.app.choose(b, [...open, ...titles, ...whose, null, ...(a.can_open_new_window() && !has && !acts.includes('new-window') ? [{title: 'New Window', run: () => a.open_new_window(-1)}] : []), ...acts.filter(x => !has || x !== 'new-window').map(x => ({title: info.get_action_name(x), run: () => a.launch_action(x, global.get_current_time(), -1)})), null, {title: fav.isFavorite(id) ? 'Unpin' : 'Pin', run: () => fav.isFavorite(id) ? fav.removeFavorite(id) : fav.addFavorite(id)}, ...(wins.length ? [{title: 'Quit', run: () => a.request_quit()}] : [])]);
     }
-    _name(a, b) { this._hideName(); const l = this._label = new St.Label({text: a.get_name(), style_class: 'dash-label'}); Main.layoutManager.addTopChrome(l); const [x, y] = b.get_transformed_position(), [w, h] = b.get_transformed_size(), bar = this.view.bar; l.set_position(Math.round(Math.max(bar.monitor.x + 4, x + (w - l.width) / 2)), Math.round(bar.bottom ? y - l.height - 8 : y + h + 8)); }
+    _name(a, b) { this._hideName(); const l = this._label = new St.Label({text: appName(a), style_class: 'dash-label'}); Main.layoutManager.addTopChrome(l); const [x, y] = b.get_transformed_position(), [w, h] = b.get_transformed_size(), bar = this.view.bar; l.set_position(Math.round(Math.max(bar.monitor.x + 4, x + (w - l.width) / 2)), Math.round(bar.bottom ? y - l.height - 8 : y + h + 8)); }
     _hideName() { this._label?.destroy(); this._label = null; }
     click() {}
     destroy() { this._off(); this._offChrome(); this._hideName(); super.destroy(); }

@@ -1,0 +1,52 @@
+{
+  "providers": {
+    "coin-price": {
+      "type": "http",
+      "url": "https://api.coingecko.com/api/v3/simple/price?include_24hr_change=true&ids={@setting.coin}&vs_currencies={@setting.currency}",
+      "interval": 300,
+      "output": {
+        "text": {
+          "path": "{@setting.coin}.{@setting.currency}",
+          "format": "currency",
+          "currency": "@setting.currency"
+        },
+        "fields": {
+          "change": {
+            "path": "{@setting.coin}.{@setting.currency}_24h_change",
+            "format": "change"
+          }
+        }
+      }
+    }
+  },
+  "templates": {
+    "coin-price": {
+      "type": "provider",
+      "provider": "coin-price",
+      "icon": "dollarsign.circle",
+      "tooltip": "Price and change in 24 hours, from CoinGecko",
+      "open": "https://www.coingecko.com/en/coins/{@setting.coin}",
+      "layout": {
+        "type": "row",
+        "children": [
+          {
+            "type": "symbol",
+            "source": "icon"
+          },
+          {
+            "type": "field",
+            "field": "text"
+          },
+          {
+            "type": "field",
+            "field": "change",
+            "hideWhenEmpty": "change",
+            "style": {
+              "opacity": 0.7
+            }
+          }
+        ]
+      }
+    }
+  }
+}

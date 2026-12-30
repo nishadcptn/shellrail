@@ -1,0 +1,24 @@
+{
+  "id": "countdown",
+  "name": "Countdown",
+  "kind": "widget",
+  "version": "1.0.0",
+  "description": "Days until a date",
+  "sample": {
+    "icon": "flag",
+    "text": "12 days"
+  },
+  "settings": {
+    "label": {
+      "title": "What it’s for",
+      "type": "text",
+      "default": "New Year"
+    },
+    "until": {
+      "title": "Date",
+      "type": "date",
+      "default": "01-01"
+    }
+  },
+  "author": "Capsule Bar"
+}

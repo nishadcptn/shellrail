@@ -1,6 +1,7 @@
 // SF Symbols names, which StableBar configurations use, and the symbolic icons that stand in for them.
 // "bundled:" names are drawn by icons/*.svg in this extension.
 const M = {
+    'dollarsign.circle': 'bundled:coin',
     'apple.logo': 'bundled:logo', 'cpu': 'bundled:cpu', 'memorychip': 'bundled:memory', 'internaldrive': 'drive-harddisk-symbolic', 'externaldrive': 'drive-harddisk-usb-symbolic', 'opticaldisc': 'media-optical-symbolic',
     'thermometer.medium': 'bundled:thermometer', 'thermometer': 'bundled:thermometer', 'gauge': 'power-profile-balanced-symbolic', 'chart.bar': 'bundled:chart', 'waveform.path.ecg': 'bundled:chart',
     'wifi': 'network-wireless-signal-excellent-symbolic', 'wifi.slash': 'network-wireless-offline-symbolic', 'network': 'network-workgroup-symbolic', 'globe': 'globe-symbolic', 'cable.connector': 'network-wired-symbolic', 'antenna.radiowaves.left.and.right': 'network-cellular-signal-excellent-symbolic',

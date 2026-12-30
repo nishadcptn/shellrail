@@ -1,0 +1,34 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "kind": "widget",
+  "version": "1.0.0",
+  "description": "Today and the next days",
+  "sample": {
+    "icon": "weather-clear-symbolic",
+    "text": "24°"
+  },
+  "settings": {
+    "place": {
+      "title": "City, such as Kochi, India",
+      "type": "text",
+      "default": "London"
+    },
+    "units": {
+      "title": "Temperature",
+      "type": "choice",
+      "default": "celsius",
+      "options": [
+        {
+          "value": "celsius",
+          "title": "Celsius"
+        },
+        {
+          "value": "fahrenheit",
+          "title": "Fahrenheit"
+        }
+      ]
+    }
+  },
+  "author": "Capsule Bar"
+}

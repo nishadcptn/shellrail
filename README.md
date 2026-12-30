@@ -14,6 +14,8 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Widgets:** workspaces, app menus, CPU and memory, Wi-Fi, sound, battery, media, calendar, quick toggles, scripts and more, most with a detail popup.
 - **Your dock, four ways:** Ubuntu's own, a side capsule, a bottom dock, or your apps inside the bar.
 - **Windows and Chrome profiles:** see an app's open windows as pictures, and open Chrome in the profile you want. Chrome doesn't tell the desktop which profile a window uses, so this works for windows opened from the dock, or once you set it yourself.
+- **Store:** widgets such as weather, world clocks and a countdown, icon packs and themes. Try one on your bar for a minute before installing. Each item says whether it runs commands or uses the internet, and shows any commands before you install it.
+- **Your own widgets:** fill in a form to show text, days until a date, a value from a web address or a command’s result. Share it as a folder.
 - **Music:** control Spotify, Rhythmbox, VLC or your browser from the bar, in three designs. Pin Spotify playlists by pasting their links, and replay recent songs. The recent list stays on your computer and can be turned off.
 - **Notifications:** read, clear and act on them in the calendar popup.
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
@@ -69,7 +71,7 @@ Either way, log out and back in, then turn it on:
 
 - App menus work only for apps that publish theirs over D-Bus. Others get a basic menu.
 - The Glass blur doesn't follow rounded corners exactly.
-- StableBar features that depend on macOS aren't supported, nor are packages that call macOS commands. Also missing: Autopilot, Contextual HUD, answering agents' permission requests, the online store, per-app volume, sound boost and pinned popups.
+- StableBar features that depend on macOS aren't supported, nor are packages that call macOS commands. Also missing: Autopilot, Contextual HUD, answering agents' permission requests, StableBar’s own store, per-app volume, sound boost and pinned popups.
 
 ## Development
 
@@ -77,6 +79,8 @@ Either way, log out and back in, then turn it on:
     tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
 The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files, and `tests/install.sh` tests installing them.
+
+Store items live in `extension/store`: a `package.json`, and either a `config.json` or icons. `node tools/store-index.mjs extension/store --check` applies the store’s rules, and `tools/icon-packs.py` draws the icon packs. The online store is [capsule-bar-store](https://github.com/nishadcptn/capsule-bar-store).
 
 ## Credits and license
 

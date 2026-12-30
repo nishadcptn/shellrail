@@ -1,0 +1,119 @@
+{
+  "providers": {
+    "weather": {
+      "type": "weather",
+      "place": "@setting.place",
+      "units": "@setting.units"
+    }
+  },
+  "templates": {
+    "weather": {
+      "type": "provider",
+      "provider": "weather",
+      "popup": {
+        "style": {
+          "width": 280
+        },
+        "layout": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "field",
+                      "field": "place",
+                      "role": "secondary"
+                    },
+                    {
+                      "type": "field",
+                      "field": "now",
+                      "style": {
+                        "fontSize": 32,
+                        "fontWeight": "bold"
+                      }
+                    },
+                    {
+                      "type": "field",
+                      "field": "words"
+                    }
+                  ]
+                },
+                {
+                  "type": "symbol",
+                  "source": "icon",
+                  "style": {
+                    "iconSize": 40
+                  }
+                }
+              ]
+            },
+            {
+              "type": "divider"
+            },
+            {
+              "type": "list",
+              "source": "days",
+              "style": {
+                "spacing": 8
+              },
+              "row": {
+                "type": "row",
+                "children": [
+                  {
+                    "type": "field",
+                    "field": "day",
+                    "style": {
+                      "width": 52
+                    }
+                  },
+                  {
+                    "type": "symbol",
+                    "source": "icon",
+                    "style": {
+                      "iconSize": 15
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "words",
+                    "role": "secondary"
+                  },
+                  {
+                    "type": "field",
+                    "field": "high",
+                    "fitWidth": true,
+                    "style": {
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "field": "low",
+                    "fitWidth": true,
+                    "role": "secondary"
+                  }
+                ],
+                "style": {
+                  "spacing": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "text": "Weather data by Open-Meteo.com",
+              "role": "secondary",
+              "open": "https://open-meteo.com/",
+              "style": {
+                "fontSize": 11
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

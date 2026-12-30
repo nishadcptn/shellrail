@@ -17,10 +17,12 @@ const WHITE = {r: 255, g: 255, b: 255, a: 1};
 export const setCss = (actor, text) => { text = `${text.trimEnd().replace(/;$/, '')};`; if (actor._css !== text) { actor._css = text; actor.set_style(text); } };
 const setText = (label, t) => { if (label.text !== t) label.text = t; };
 
-let iconDir = null;
+let iconDir = null, pack = null;
 export const setIconDir = d => { iconDir = d; };
+/** Icons from a pack replace the ones it has; the rest stay as they are. */
+export const setIconPack = p => { pack = p; };
 export function gicon(symbol) {
-    const n = iconName(symbol); if (!n) return null;
+    const n = iconName(symbol); if (!n) return null; const own = pack && `${n.startsWith('bundled:') ? `sb-${n.slice(8)}-symbolic` : n}.svg`; if (own && pack.names.has(own)) return Gio.icon_new_for_string(`${pack.dir}/${own}`);
     if (n.startsWith('bundled:')) return Gio.icon_new_for_string(`${iconDir}/sb-${n.slice(8)}-symbolic.svg`);
     if (n.startsWith('/')) return Gio.icon_new_for_string(n);
     return new Gio.ThemedIcon({name: n});
@@ -208,6 +210,8 @@ export class Node {
 }
 export function createNode(ctx, block, row = null) { return new Node(ctx, block, row); }
 
+/** This extension's own windows have no app file to name them. */
+export const appName = app => { const m = /^(?:window:)?io\.github\.nishadcptn\.CapsuleBar\.(\w+)$/.exec(app?.get_name() ?? ''); return m ? {Store: 'Widget Store'}[m[1]] ?? m[1] : app?.get_name(); };
 export function appTexture(app, size, mode = 'color') {
     const t = app.create_icon_texture(size); t.y_align = A.CENTER;
     if (mode === 'tinted' || mode === 'pixel') { t.add_effect(new Clutter.DesaturateEffect({factor: 1})); const bc = new Clutter.BrightnessContrastEffect(); bc.set_contrast(0.15); t.add_effect(bc); }

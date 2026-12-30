@@ -1,0 +1,39 @@
+{
+  "providers": {
+    "countdown": {
+      "type": "countdown",
+      "until": "@setting.until"
+    }
+  },
+  "templates": {
+    "countdown": {
+      "type": "provider",
+      "provider": "countdown",
+      "icon": "flag",
+      "tooltip": "@setting.label",
+      "popup": {
+        "style": {
+          "width": 220
+        },
+        "layout": {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "@setting.label",
+              "role": "secondary"
+            },
+            {
+              "type": "field",
+              "field": "text",
+              "style": {
+                "fontSize": 28,
+                "fontWeight": "bold"
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
