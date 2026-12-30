@@ -4,7 +4,7 @@
 export const WIDGET_TYPES = ['workspaces', 'aerospace', 'activeApp', 'appMenu', 'appleMenu', 'controlCenter', 'stableBar',
     'menuBarItems', 'quickToggles', 'later', 'clock', 'text', 'script', 'provider', 'system', 'network', 'wifi', 'battery',
     'bluetooth', 'audio', 'microphone', 'nowPlaying', 'calendar', 'disk', 'inputSource', 'privacy', 'dockedApp', 'dock', 'dropShelf',
-    'agents', 'spacer'];
+    'agents', 'ask', 'spacer'];
 export const PROVIDER_TYPES = ['command', 'stream', 'http', 'system', 'network', 'wifi', 'battery', 'bluetooth', 'audio',
     'inputSource', 'microphone', 'nowPlaying', 'privacy', 'calendar', 'disk', 'merge'];
 export const NATIVE_TYPES = PROVIDER_TYPES.filter(t => !['command', 'stream', 'http', 'merge'].includes(t));

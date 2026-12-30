@@ -18,6 +18,10 @@ import {countdown, parseLater} from '../lib/later.js';
 import {formatDate} from '../lib/dateformat.js';
 import {scaleFactor} from './draw.js';
 import {spinner} from './launching.js';
+import {avatar, windowsOf, windowsSpec} from './windows.js';
+import {countBadge} from './dock.js';
+import {dockOptions} from '../lib/dock.js';
+import {askSpec} from './ask.js';
 
 const A = Clutter.ActorAlign;
 const matches = (map, app) => { for (const k of [app.get_id(), app.get_id().replace(/\.desktop$/, ''), app.get_name()]) if (map[k] !== undefined) return map[k]; const star = Object.keys(map).filter(k => k.endsWith('*') && k !== '*' && app.get_name().startsWith(k.slice(0, -1))).sort((a, b) => b.length - a.length)[0]; return star ? map[star] : map['*']; };
@@ -179,33 +183,69 @@ class StableBarIcon extends SymbolWidget { constructor(v) { super(v, 'menubar.re
 /** Pinned and running apps, for people who want the dock in the bar. */
 class Dock extends Special {
     constructor(view) {
-        super(view); const q = () => { this._key = null; this.queue(); }; this._off = this.app.launching.listen(q); this.on(AppFavorites.getAppFavorites(), 'changed', q); this.on(Shell.AppSystem.get_default(), 'app-state-changed', q); this.on(global.display, 'notify::focus-window', q); this.actor.set_style('spacing: 2px;');
+        super(view); const q = () => { this._key = null; this.queue(); }; this._off = this.app.launching.listen(q); this.on(AppFavorites.getAppFavorites(), 'changed', q); this.on(Shell.AppSystem.get_default(), 'app-state-changed', q); this.on(global.display, 'notify::focus-window', q); this._offChrome = this.app.chrome.listen(q); this.on(Shell.WindowTracker.get_default(), 'tracked-windows-changed', q); this.actor.set_style('spacing: 2px;');
     }
-    list() { const fav = AppFavorites.getAppFavorites().getFavorites(), ids = new Set(fav.map(a => a.get_id())); return [...fav, ...Shell.AppSystem.get_default().get_running().filter(a => !ids.has(a.get_id()) && a.get_windows().some(w => !w.skip_taskbar))].slice(0, 20); }
+    list() { const fav = AppFavorites.getAppFavorites().getFavorites(), ids = new Set(fav.map(a => a.get_id())); return [...fav, ...Shell.AppSystem.get_default().get_running().filter(a => !ids.has(a.get_id()) && windowsOf(a).length)].slice(0, 20); }
+    /** One icon per app, or one per Chrome profile plus one for windows whose profile isn't known. */
+    entries(o) {
+        const {chrome} = this.app; return this.list().flatMap(app => {
+            const id = app.get_id(); if (o.profiles !== 'icons' || !chrome.handles(app)) return [{key: id, app, name: app.get_name(), windows: () => windowsOf(app)}];
+            const rest = () => windowsOf(app).filter(w => !chrome.of(w)); return [...chrome.list.map(profile => ({key: `${id}#${profile.dir}`, app, profile, name: `${app.get_name()}: ${profile.name}`, windows: () => windowsOf(app).filter(w => chrome.of(w)?.dir === profile.dir)})), ...(rest().length ? [{key: id, app, name: app.get_name(), windows: rest}] : [])];
+        });
+    }
     update(style) {
-        this.style = style; const o = this.app.config.gnome?.dock ?? {}, size = Math.min(o.iconSize ?? 20, this.view.bar.height - 14), ap = this.view.ctx.appearance, dot = css(parseColor(style.accent ?? this.app.config.tokens?.accent, ap) ?? {r: 255, g: 255, b: 255, a: 1}), focus = this.app.focusApp, list = this.list(), key = JSON.stringify([size, dot, list.map(a => [a.get_id(), a.state, a === focus])]); if (key === this._key) return; this._key = key; this._hideName(); this.actor.destroy_all_children();
-        for (const a of list) {
-            const on = a.state !== Shell.AppState.STOPPED, box = new St.Widget({layout_manager: new Clutter.BinLayout()}), b = new St.Button({child: box, can_focus: true, track_hover: true, y_align: A.CENTER, accessible_name: a.get_name(), button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE}), paint = () => b.set_style(`padding: 2px 5px 4px 5px; border-radius: 8px; background-color: ${b.hover ? 'rgba(128,128,128,0.35)' : a === focus ? 'rgba(128,128,128,0.2)' : 'transparent'};`); const t = appTexture(a, size, 'color'); box.add_child(t); const wait = this.app.launching.has(a); if (wait) box.add_child(spinner(size));
-            if (on && !wait) { const s = scaleFactor(); box.add_child(new St.Widget({x_align: A.CENTER, y_align: A.END, x_expand: true, y_expand: true, translation_y: 4 * s, style: `width: ${a === focus ? 8 : 4}px; height: 3px; border-radius: 2px; background-color: ${dot};`})); }
-            paint(); b.connect('notify::hover', () => { paint(); if (b.hover) this._name(a, b); else this._hideName(); }); b.connect('clicked', (_b, n) => { this._hideName(); if (n === 3) this._menu(a, b); else { if (!a.get_n_windows()) this._launch(a, t); else if (n === 2) a.open_new_window(-1); else this._go(a); } }); this.actor.add_child(b);
+        this.style = style; const o = dockOptions(this.app.config), size = Math.min(this.app.config.gnome?.dock?.iconSize ?? 20, this.view.bar.height - 14), ap = this.view.ctx.appearance, dot = css(parseColor(style.accent ?? this.app.config.tokens?.accent, ap) ?? {r: 255, g: 255, b: 255, a: 1}), focus = global.display.focus_window, {chrome, launching} = this.app;
+        const list = this.entries(o).map(e => { const wins = e.windows(); return {...e, count: wins.length, on: e.profile ? wins.length > 0 : wins.length > 0 || e.app.state !== Shell.AppState.STOPPED, focused: e.profile || o.profiles === 'icons' ? wins.includes(focus) : e.app.get_id() === this.app.focusApp?.get_id(), wait: launching.has(e.app) && (!e.profile || chrome.waiting(e.profile))}; }), key = JSON.stringify([size, dot, ap, style.foreground, o, list.map(e => [e.key, e.count, e.on, e.focused, e.wait, e.profile])]);
+        if (key === this._key) return; this._key = key; this._hideName(); this.actor.destroy_all_children(); this.o = o; this.buttons = [];
+        for (const e of list) {
+            const box = new St.Widget({layout_manager: new Clutter.BinLayout()}), b = new St.Button({child: box, can_focus: true, track_hover: true, y_align: A.CENTER, accessible_name: e.name, button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE}), paint = () => b.set_style(`padding: 2px 5px 4px 5px; border-radius: 8px; background-color: ${b.hover ? 'rgba(128,128,128,0.35)' : e.focused ? 'rgba(128,128,128,0.2)' : 'transparent'};`), s = scaleFactor(), t = appTexture(e.app, size, 'color'); box.add_child(t); if (e.wait) box.add_child(spinner(size));
+            if (e.on && !e.wait) { const row = new St.BoxLayout({x_align: A.CENTER, y_align: A.END, x_expand: true, y_expand: true, translation_y: 4 * s, style: 'spacing: 2px;'}), n = o.marks === 'dots' ? Math.max(1, Math.min(4, e.count)) : 1; for (let i = 0; i < n; i++) row.add_child(new St.Widget({style: `width: ${i || !e.focused ? n > 1 ? 3 : 4 : 8}px; height: 3px; border-radius: 2px; background-color: ${dot};`})); box.add_child(row); }
+            if (e.profile) { const face = avatar(e.profile, Math.max(11, Math.round(size * 0.55))); face.set({x_align: A.END, y_align: A.END, x_expand: true, y_expand: true, translation_x: 4 * s, translation_y: s}); box.add_child(face); }
+            if (o.marks === 'number' && e.count > 1) { const c = countBadge(String(e.count), Math.max(12, Math.round(size * 0.6))); c.translation_x = 5 * s; c.translation_y = -2 * s; box.add_child(c); }
+            paint(); b.connect('notify::hover', () => { paint(); if (b.hover) this._name({get_name: () => e.name}, b); else this._hideName(); }); b.connect('clicked', (_b, n) => this._press(e, b, t, n)); this.actor.add_child(b); this.buttons.push([b, e, t]);
         }
         if (o.appsButton !== false) this.actor.add_child(this._appsButton(size, style, ap));
     }
+    _press(e, b, icon, n) { this._hideName(); if (n === 3) this._menu(e, b); else if (!e.windows().length) this._open(e, icon); else if (n === 2) { if (e.profile) this.app.chrome.launch(e.app, e.profile); else e.app.open_new_window(-1); } else this._go(e, b); }
+    _open(e, icon) { if (!e.profile) { this._launch(e.app, icon); return; } if (this.app.motion) zoomOutActor(icon); this.app.chrome.launch(e.app, e.profile); }
+    /** A click that closed a popup and landed on an icon. The icon whose panel was open only closes it. */
+    clickAt(x, y, button, openKey) { const hit = this.buttons?.find(([b]) => { const [ax, ay] = b.get_transformed_position(), [w, h] = b.get_transformed_size(); return x >= ax && x < ax + w && y >= ay && y < ay + h; }); if (hit && (button !== 1 || hit[1].key !== openKey)) this._press(hit[1], hit[0], hit[2], button); }
     _launch(a, icon) { if (this.app.motion) zoomOutActor(icon); a.activate(); this.app.launching.start(a); }
     _appsButton(size, style, ap) {
         const icon = new St.Icon({icon_name: 'view-app-grid-symbolic', icon_size: Math.round(size * 0.8)}), b = new St.Button({child: icon, can_focus: true, track_hover: true, y_align: A.CENTER, accessible_name: 'All Apps'}), paint = () => b.set_style(`${textCss(style, ap)}; padding: 2px 6px; border-radius: 8px; background-color: ${b.hover ? 'rgba(128,128,128,0.35)' : 'transparent'};`); paint();
         b.connect('notify::hover', () => { paint(); if (b.hover) this._name({get_name: () => 'All Apps'}, b); else this._hideName(); }); b.connect('clicked', () => { this._hideName(); const {overview} = Main; if (overview.visible && overview.dash.showAppsButton.checked) overview.hide(); else overview.showApps(); }); return b;
     }
-    /** Open the app, bring it forward, step through its windows, or minimize its only one. */
-    _go(a) { const w = a.get_windows().filter(x => !x.skip_taskbar); if (!w.length) { a.activate(); return; } if (global.display.focus_window && w.includes(global.display.focus_window)) { if (w.length === 1) w[0].minimize(); else Main.activateWindow(w.at(-1)); } else Main.activateWindow(w[0]); }
-    _menu(a, b) {
-        const fav = AppFavorites.getAppFavorites(), id = a.get_id(), wins = a.get_windows().filter(w => !w.skip_taskbar), info = a.get_app_info(), acts = info?.list_actions() ?? [];
-        this.app.choose(b, [{title: a.get_name(), run: () => {}, off: true}, ...wins.map(w => ({title: (w.title ?? '').slice(0, 50), run: () => Main.activateWindow(w)})), null, ...(a.can_open_new_window() && !acts.includes('new-window') ? [{title: 'New Window', run: () => a.open_new_window(-1)}] : []), ...acts.map(x => ({title: info.get_action_name(x), run: () => a.launch_action(x, global.get_current_time(), -1)})), null, {title: fav.isFavorite(id) ? 'Unpin' : 'Pin', run: () => fav.isFavorite(id) ? fav.removeFavorite(id) : fav.addFavorite(id)}, ...(wins.length ? [{title: 'Quit', run: () => a.request_quit()}] : [])]);
+    /** Show an app's windows, or bring it forward, step through its windows, or minimize its only one. */
+    _go(e, b) {
+        const w = e.windows(), focus = global.display.focus_window; if (w.length > 1 && this.o.click === 'show') { const {app} = this, [x] = b.get_transformed_position(), [width] = b.get_transformed_size(); app.readProfiles(); app.popups.open(this.view, windowsSpec(e, [x, width], {profiles: this.o.profilePictures && this.o.profiles !== 'off' && app.chrome.handles(e.app)})); return; }
+        if (focus && w.includes(focus)) { if (w.length === 1) w[0].minimize(); else Main.activateWindow(w.at(-1)); } else Main.activateWindow(w[0]);
+    }
+    _menu(e, b) {
+        const {app: a} = e, {chrome} = this.app, fav = AppFavorites.getAppFavorites(), id = a.get_id(), wins = e.windows(), info = a.get_app_info(), acts = info?.list_actions() ?? [], has = this.o.profiles !== 'off' && chrome.handles(a), face = p => () => avatar(p, 20); this.app.readProfiles();
+        const open = !has ? [{title: e.name, run: () => {}, off: true}] : e.profile ? [{title: e.profile.name, off: true, run: () => {}, actor: face(e.profile)}, {title: 'New Window', run: () => chrome.launch(a, e.profile)}] : [{title: 'Open a new window as', off: true, run: () => {}}, ...chrome.list.map(p => ({title: p.name, actor: face(p), run: () => chrome.launch(a, p)}))];
+        // The panel lists several windows by picture; one window, or stepping through them, needs the titles here.
+        const titles = wins.length && (wins.length === 1 || this.o.click === 'next') ? [...(has ? [null] : []), ...wins.map(w => ({title: (w.title ?? '').slice(0, 50), run: () => Main.activateWindow(w)}))] : [], whose = has && wins.length === 1 ? [{title: 'This window’s profile', submenu: () => chrome.list.map(p => ({title: p.name, checked: chrome.of(wins[0])?.dir === p.dir, run: () => chrome.set(wins[0], p)}))}] : [];
+        this.app.choose(b, [...open, ...titles, ...whose, null, ...(a.can_open_new_window() && !has && !acts.includes('new-window') ? [{title: 'New Window', run: () => a.open_new_window(-1)}] : []), ...acts.filter(x => !has || x !== 'new-window').map(x => ({title: info.get_action_name(x), run: () => a.launch_action(x, global.get_current_time(), -1)})), null, {title: fav.isFavorite(id) ? 'Unpin' : 'Pin', run: () => fav.isFavorite(id) ? fav.removeFavorite(id) : fav.addFavorite(id)}, ...(wins.length ? [{title: 'Quit', run: () => a.request_quit()}] : [])]);
     }
     _name(a, b) { this._hideName(); const l = this._label = new St.Label({text: a.get_name(), style_class: 'dash-label'}); Main.layoutManager.addTopChrome(l); const [x, y] = b.get_transformed_position(), [w, h] = b.get_transformed_size(), bar = this.view.bar; l.set_position(Math.round(Math.max(bar.monitor.x + 4, x + (w - l.width) / 2)), Math.round(bar.bottom ? y - l.height - 8 : y + h + 8)); }
     _hideName() { this._label?.destroy(); this._label = null; }
     click() {}
-    destroy() { this._off(); this._hideName(); super.destroy(); }
+    destroy() { this._off(); this._offChrome(); this._hideName(); super.destroy(); }
 }
-export const SPECIAL = {dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
+/** Search and ask: a button, or an island hanging from the edge with the time and any running timer. */
+class AskWidget extends Special {
+    constructor(view) {
+        super(view); const {island} = this.widget; view.actor.accessible_name = 'Search and ask'; this.icon = new St.Icon({gicon: gicon('bundled:spark'), y_align: A.CENTER}); this.actor.add_child(this.icon); if (!island) return;
+        view.actor.y_align = view.bar.bottom ? A.END : A.START; this.timer = new St.Label({y_align: A.CENTER}); this.time = new St.Label({y_align: A.CENTER}); this.actor.add_child(this.timer); this.actor.add_child(this.time); this.clock = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}); const q = () => this.queue(); this.on(this.clock, 'changed::clock-format', q); this._offs = [this.app.onClock(q), this.app.later.listen(q)];
+    }
+    output() { return {text: 'Search and ask', tooltip: 'Search and ask', fields: {}, values: {}}; }
+    update(style) {
+        this.style = style; if (!this.widget.island) { this.icon.icon_size = (style.iconSize ?? 13) + 2; this.icon.set_style(textCss(style, this.view.ctx.appearance)); return; }
+        const {bar} = this.view, r = Math.min(18, bar.height / 2), next = this.app.later.next('timer'); this.icon.icon_size = 15; this.timer.text = next ? next.paused != null ? '⏸' : countdown(next.at - Date.now()) : ''; this.timer.visible = !!next; this.time.text = formatDate(new Date(), this.clock.get_string('clock-format') === '12h' ? 'h:mm a' : 'HH:mm', {});
+        setCss(this.actor, `spacing: 16px; padding: 0 18px; height: ${bar.height - 4}px; color: #f5f3f7; font-weight: bold; font-size: ${Math.max(13, style.fontSize ?? 13)}px; background-color: ${this.view.hovered ? '#242428' : '#101012'}; border-radius: ${bar.bottom ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`};`);
+    }
+    popup() { return askSpec(this.app, !!this.widget.island); }
+    destroy() { this._offs?.forEach(f => f()); super.destroy(); }
+}
+export const SPECIAL = {ask: AskWidget, dock: Dock, workspaces: Workspaces, appleMenu: AppleMenu, appMenu: AppMenuWidget, menuBarItems: MenuBarItems, dockedApp: DockedApps, later: Later, agents: Agents, quickToggles: QuickToggles, dropShelf: Shelf, controlCenter: ControlCenter, stableBar: StableBarIcon};
 void card; void PopupMenu;

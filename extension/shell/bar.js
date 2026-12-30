@@ -53,7 +53,7 @@ export class WidgetView {
         return {text: w.text ?? '', icon: w.icon, fields: {}, values: {}};
     }
     get dataState() { const o = this.output(); return o.state && !['hover', 'open', 'focused', 'visible', 'empty', 'mode'].includes(o.state) ? o.state : ruleState(this.widget.rules, o); }
-    states() { return [this.dataState, this.hovered && 'hover', this.opened && 'open'].filter(Boolean); }
+    states() { return [this.dataState, this.hovered && 'hover', this.opened && this.widget.type !== 'dock' && 'open'].filter(Boolean); }
     layers() { const c = this.app.config, w = this.widget, g = this.group ? resolveStyle([c.groupDefaults, c.groups[this.group]?.style]) : null, o = this.output(); return [c.defaults, w.role ? c.roles?.[w.role] : null, g?.foreground ? {foreground: g.foreground} : null, w.style, o.style, o.color ? {foreground: o.color} : null]; }
     /** The blocks a widget without its own layout draws. */
     layout(out) {

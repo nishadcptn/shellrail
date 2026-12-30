@@ -13,7 +13,10 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Three looks:** Clear, Glass and Capsules, plus 32 themes. Colors follow your GNOME accent and dark mode.
 - **Widgets:** workspaces, app menus, CPU and memory, Wi-Fi, sound, battery, media, calendar, quick toggles, scripts and more, most with a detail popup.
 - **Your dock, four ways:** Ubuntu's own, a side capsule, a bottom dock, or your apps inside the bar.
+- **Windows and Chrome profiles:** see an app's open windows as pictures, and open Chrome in the profile you want. Chrome doesn't tell the desktop which profile a window uses, so this works for windows opened from the dock, or once you set it yourself.
+- **Notifications:** read, clear and act on them in the calendar popup.
 - **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
+- **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.
 - **Settings window** for everything, or a JSON file that reloads when you save it.
 - **Easy to undo:** turning it off brings back GNOME's panel and your original dock settings.
 

@@ -5,7 +5,7 @@ import {parseLater, nextRepeat, countdown} from '../lib/later.js';
 import {run, readFile} from './providers.js';
 
 export const writeFile = (path, text) => { GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o700); GLib.file_set_contents_full(path, text, GLib.FileSetContentsFlags.CONSISTENT, 0o600); };
-class Emitter { constructor() { this._l = new Set(); } listen(f) { this._l.add(f); return () => this._l.delete(f); } emit() { for (const f of [...this._l]) f(); } }
+export class Emitter { constructor() { this._l = new Set(); } listen(f) { this._l.add(f); return () => this._l.delete(f); } emit() { for (const f of [...this._l]) f(); } }
 
 export class LaterStore extends Emitter {
     constructor(app) { super(); this.app = app; this.path = `${app.stateDir}/later.json`; this.items = []; this.history = []; try { const d = JSON.parse(readFile(this.path) || '{}'); this.items = Array.isArray(d.items) ? d.items : []; this.history = Array.isArray(d.history) ? d.history : []; } catch (e) { console.error(`[capsule-bar] later.json: ${e.message}`); } this._arm(); }

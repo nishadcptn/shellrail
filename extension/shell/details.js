@@ -3,11 +3,12 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
-import {createNode, setCss} from './blocks.js';
+import {createNode, setCss, symbolIcon} from './blocks.js';
 import {setVolume, run} from './providers.js';
 import {formatDate, isoWeek} from '../lib/dateformat.js';
 import {textCss, css, parseColor, inherited} from '../lib/style.js';
@@ -52,7 +53,7 @@ const deviceRow = R([{type: 'symbol', source: 'icon'}, F('name', 'value'), F('ba
 /** The popup a widget opens by itself, or null. */
 export function detailsFor(view) {
     const w = view.widget, type = view.providerType ?? w.type, {app} = view, cfg = app.config, color = cfg.popupDefaults?.accent ?? cfg.defaults?.accent ?? '#0a84ff';
-    if (type === 'clock') return {style: {width: 316}, build: ctx => new CalendarPanel(ctx, w)};
+    if (type === 'clock') return {style: {width: 316}, build: ctx => new CalendarPanel(ctx, w), views: {notifications: ctx => new NotificationsPanel(ctx)}, titles: {notifications: 'Notifications'}};
     if (type === 'audio' || type === 'microphone') return {style: {width: 330}, build: ctx => new SoundPanel(ctx)};
     if (!LAYOUTS[type]) return null;
     const spec = {style: {width: type === 'system' ? 360 : 330}, dismissOnAction: false, layout: accent(LAYOUTS[type](), color)};
@@ -77,14 +78,14 @@ class CalendarPanel extends Custom {
         this.block(C([F('time', 'time', {fontSize: 30, fontWeight: 'bold'}), F('date', 'secondary')], {style: {spacing: 0}})); this.block(D);
         this.block(row(F('month', 'heading'), {type: 'symbol', name: 'chevron.left', native: {month: -1}, onClick: '-', alignment: 'trailing'}, {type: 'symbol', name: 'chevron.right', native: {month: 1}, onClick: '+', style: {paddingLeading: 14}}));
         this.grid = new St.Widget({layout_manager: new Clutter.GridLayout({column_homogeneous: true, row_spacing: 2}), x_expand: true}); this.actor.add_child(this.grid); this.block(D);
-        this.block(row(T('Today', null, null, {native: {month: 0}, onClick: '0', fitWidth: true}), {...R([S('bell'), T('Notifications', null, null, {fitWidth: true})], {native: {notifications: true}, onClick: 'n'}), alignment: 'trailing'}, {...R([S('arrow.up.right'), T('Calendar', null, null, {fitWidth: true})], {open: 'org.gnome.Calendar.desktop'}), alignment: 'trailing'}));
+        this.block(row(T('Today', null, null, {native: {month: 0}, onClick: '0', fitWidth: true}), {...R([S('bell'), F('notes', null, null, {fitWidth: true})], {native: {notifications: true}, onClick: 'n'}), alignment: 'trailing'}, {...R([S('arrow.up.right'), T('Calendar', null, null, {fitWidth: true})], {open: 'org.gnome.Calendar.desktop'}), alignment: 'trailing'}));
         this.timers.push(GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => { if (this.style) this.update(this.style); return GLib.SOURCE_CONTINUE; }));
         this.actor.reactive = true; this.actor.connect('scroll-event', (_a, e) => { const d = e.get_scroll_direction(); if (d === Clutter.ScrollDirection.UP || d === Clutter.ScrollDirection.DOWN) this.go(d === Clutter.ScrollDirection.UP ? -1 : 1); return Clutter.EVENT_STOP; });
     }
-    act(a) { if (!a.native) return false; if (a.native.notifications) { this.ctx.close(); this.ctx.app.openNative('dateMenu'); } else this.go(a.native.month); return true; }
+    act(a) { if (!a.native) return false; if (a.native.notifications) this.ctx.openView('notifications'); else this.go(a.native.month); return true; }
     go(d) { this.month = d === 0 ? 0 : this.month + d; this.update(this.style); }
     refresh() {
-        const now = new Date(), timeZone = this.widget.timeZone, first = new Date(now.getFullYear(), now.getMonth() + this.month, 1); this.data.fields = {time: formatDate(now, /h|a/.test((this.widget.format ?? '').replace(/'[^']*'/g, '').replace(/[^ha]/g, '')) ? 'h:mm a' : 'HH:mm', {timeZone}), date: formatDate(now, 'EEEE, d MMMM yyyy', {timeZone}), month: formatDate(first, 'MMMM yyyy')};
+        const now = new Date(), timeZone = this.widget.timeZone, first = new Date(now.getFullYear(), now.getMonth() + this.month, 1); this.data.fields = {time: formatDate(now, /h|a/.test((this.widget.format ?? '').replace(/'[^']*'/g, '').replace(/[^ha]/g, '')) ? 'h:mm a' : 'HH:mm', {timeZone}), date: formatDate(now, 'EEEE, d MMMM yyyy', {timeZone}), month: formatDate(first, 'MMMM yyyy'), notes: `Notifications${notifications().length ? ` (${notifications().length})` : ''}`};
         const key = `${first}${now.getDate()}${JSON.stringify(this.style.foreground)}`; if (this._key === key) return; this._key = key; this.grid.destroy_all_children();
         const ap = this.ctx.appearance, base = {...inherited(this.style), fontSize: 13, fontWeight: 'medium'}, dim = {...base, ...(this.ctx.config.roles?.secondary ?? {}), fontSize: 11, foreground: this.ctx.config.tokens?.textMuted ?? base.foreground}, wk = this.widget.weekNumbers ? 1 : 0, start = Shell.util_get_week_start();
         const cell = (text, style, x, y, extra = '') => { const l = new St.Label({text, x_align: A.CENTER, y_align: A.CENTER, x_expand: true}); l.set_style(`${textCss(style, ap)}; width: 28px; height: 22px; padding-top: 6px; text-align: center; border-radius: 14px; ${extra}`); this.grid.layout_manager.attach(l, x, y, 1, 1); };
@@ -93,6 +94,36 @@ class CalendarPanel extends Custom {
         for (let d = 1; d <= days; d++) { const i = lead + d - 1, today = this.month === 0 && d === now.getDate(); cell(String(d), today ? {...base, fontWeight: 'bold', foreground: this.style.accentText ?? '#ffffff'} : base, i % 7 + wk, 1 + Math.floor(i / 7), today ? `background-color: ${css(ac)};` : ''); if (wk && (i % 7 === 0 || d === 1)) cell(String(isoWeek(first.getFullYear(), first.getMonth(), d + (start === 0 ? 1 : 0))), dim, 0, 1 + Math.floor(i / 7)); }
         for (let i = Math.floor((lead + days - 1) / 7) + 2; i <= 6; i++) cell('', base, wk, i);
     }
+}
+
+/** Everything in GNOME's message tray, newest first. */
+export const notifications = () => Main.messageTray.getSources().flatMap(s => s.notifications).sort((a, b) => b.datetime.compare(a.datetime));
+const ago = t => { const m = Math.floor(GLib.DateTime.new_now_local().difference(t) / 60e6); return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : t.to_local().format(m < 720 ? '%H:%M' : '%-d %b, %H:%M'); };
+const plain = n => { const t = n.body ?? ''; return (n.useBodyMarkup ? t.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&') : t).trim(); };
+class NotificationsPanel extends Custom {
+    constructor(ctx) {
+        super(ctx); this.list = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 8px;'}); this.actor.add_child(this.list); this.block(D);
+        this.block({type: 'toggle', title: 'Do Not Disturb', source: 'dnd', set: 'dnd'}); this.block(R([T('Clear All', null, null, {native: {clear: true}, onClick: 'c', fitWidth: true, alignment: 'trailing'})], {hideWhenEmpty: 'any'}));
+        const tray = Main.messageTray; tray.connectObject('source-added', (_t, s) => { this._follow(s); this._queue(); }, 'source-removed', () => this._queue(), this); tray.getSources().forEach(s => this._follow(s));
+    }
+    _follow(s) { s.connectObject('notification-added', () => this._queue(), 'notification-removed', () => this._queue(), this); }
+    _queue() { this._idle ||= GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._idle = 0; this._drawn = false; this.update(this.style); this.ctx.app.popups.place(); return GLib.SOURCE_REMOVE; }); }
+    act(a) { if (a.set === 'dnd') { TILES.doNotDisturb.set(a.value); this.update(this.style); return true; } if (!a.native?.clear) return false; notifications().forEach(n => n.destroy()); return true; }
+    refresh() {
+        const all = notifications(); this.data = {fields: {any: all.length ? '1' : ''}, values: {dnd: TILES.doNotDisturb.get() ? 1 : 0}, lists: {}}; if (this._drawn) return; this._drawn = true; this.list.destroy_all_children();
+        const ap = this.ctx.appearance, base = {...inherited(this.style), fontSize: 13}, dim = {...base, ...(this.ctx.config.roles?.secondary ?? {}), fontSize: 11}, label = (text, style, more = {}) => { const l = new St.Label({text, y_align: A.CENTER, ...more}); l.clutter_text.ellipsize = Pango.EllipsizeMode.END; l.set_style(`${textCss(style, ap)};`); return l; };
+        if (!all.length) { this.list.add_child(label('No notifications', {...dim, fontSize: 13}, {x_align: A.CENTER, x_expand: true})); return; }
+        const surface = css(parseColor(this.ctx.config.tokens?.surfaceRaised ?? '#80808026', ap) ?? {r: 128, g: 128, b: 128, a: 0.15});
+        for (const n of all.slice(0, 30)) {
+            const box = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 3px;'}), top = new St.BoxLayout({style: 'spacing: 7px;'}), b = new St.Button({child: box, can_focus: true, track_hover: true, x_expand: true, accessible_name: `${n.source.title}: ${n.title}`}), paint = () => b.set_style(`padding: 10px 12px; border-radius: 12px; text-align: left; background-color: ${surface}; ${b.hover || b.has_key_focus() ? 'box-shadow: inset 0 0 0 100px rgba(128,128,128,0.18);' : ''}`); paint(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, paint);
+            const icon = n.source.icon ?? n.gicon; if (icon) top.add_child(new St.Icon({gicon: icon, icon_size: 16, y_align: A.CENTER, style: textCss(base, ap)})); top.add_child(label(n.source.title ?? '', dim)); top.add_child(label(ago(n.datetime), dim, {x_expand: true}));
+            const x = new St.Button({child: symbolIcon('xmark', 11), can_focus: true, track_hover: true, accessible_name: 'Dismiss', y_align: A.CENTER}), px = () => x.set_style(`padding: 4px; border-radius: 10px; ${textCss(base, ap)}; background-color: ${x.hover || x.has_key_focus() ? 'rgba(128,128,128,0.4)' : 'transparent'};`); px(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) x.connect(e, px); x.connect('clicked', () => n.destroy()); top.add_child(x);
+            box.add_child(top); box.add_child(label(n.title ?? '', {...base, fontWeight: 'bold'}, {x_align: A.START})); const text = plain(n); if (text) { const l = label(text, {...base, fontSize: 12}, {x_align: A.START}); l.clutter_text.line_wrap = true; l.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR; l.set_style(`${l.style} max-height: 52px;`); box.add_child(l); }
+            const acts = n.actions ?? []; if (acts.length) { const row = new St.BoxLayout({style: 'spacing: 8px; padding-top: 6px;'}); for (const a of acts.slice(0, 3)) { const c = new St.Button({label: a.label, can_focus: true, track_hover: true, x_expand: true}), pc = () => c.set_style(`padding: 5px 10px; border-radius: 9px; ${textCss({...base, fontSize: 12, fontWeight: 'medium'}, ap)}; background-color: rgba(128,128,128,${c.hover || c.has_key_focus() ? 0.45 : 0.25});`); pc(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) c.connect(e, pc); c.connect('clicked', () => { this.ctx.close(); a.activate(); }); row.add_child(c); } box.add_child(row); }
+            b.connect('clicked', () => { this.ctx.close(); n.activate(); }); this.list.add_child(b); n.acknowledged = true;
+        }
+    }
+    destroy() { super.destroy(); if (this._idle) GLib.source_remove(this._idle); this._idle = 0; Main.messageTray.disconnectObject(this); Main.messageTray.getSources().forEach(s => s.disconnectObject(this)); }
 }
 
 const card = (ctx, children, more) => C(children, {style: {background: ctx.config.tokens?.surfaceRaised ?? '#80808026', cornerRadius: 12, paddingHorizontal: 12, paddingVertical: 10, spacing: 8}, ...more});

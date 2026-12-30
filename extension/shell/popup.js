@@ -36,18 +36,18 @@ export class Popup {
         // Text sizes in a compact bar are too small or light for a panel.
         this.style.fontSize = Math.max(12, this.style.fontSize);
         this.panel = new Panel({reactive: true, style_class: 'sb-popup', can_focus: true}); this.actor = this.panel.actor;
-        this.ctx = {app, config, appearance: app.systemAppearance, inPopup: true, popupSpacing: this.style.spacing, widget: w, output: () => view.output(), states: () => [], close: () => app.popups.close(), openView: n => this.push(n),
+        this.ctx = {app, config, appearance: spec.appearance ?? app.systemAppearance, inPopup: true, popupSpacing: this.style.spacing, widget: w, output: () => view.output(), states: () => [], close: () => app.popups.close(), openView: n => this.push(n),
             perform: a => { if (a.view) { this.push(a.view); return; } app.perform(a, view); if (a.control ? spec.dismissOnControl : spec.dismissOnAction ?? !!(a.command || a.open)) app.popups.close(); }};
-        const s = this.style, p = padding(s); this.panel.restyle({...s, width: null, height: null}, this.ctx.appearance);
+        const s = this.style, p = padding(s); this.panel.restyle({...s, width: null, height: null}, this.ctx.appearance); if (spec.flush) { const r = s.cornerRadius; setCss(this.actor, `${this.actor.get_style()} border-radius: ${view.bar.bottom ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`};`); }
         this.scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true}); this.body = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true}); this.scroll.set_child(this.body); this.panel.content.add_child(this.scroll);
         this.bodyCss = `padding: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px; width: ${s.width - p.left - p.right}px; ${textCss(s, this.ctx.appearance)};`;
         this._show(spec.layout, null);
         this._off = view.listen(() => this.update());
     }
     _show(layout, name) {
-        this.body.destroy_all_children(); setCss(this.body, this.bodyCss); this.custom = null; this.node = null;
+        this.custom?.destroy?.(); this.body.destroy_all_children(); setCss(this.body, this.bodyCss); this.custom = null; this.node = null;
         if (name) { const back = createNode(this.ctx, {type: 'row', native: {back: true}, onClick: 'back', children: [{type: 'symbol', name: 'chevron.left'}, {type: 'text', text: this.spec.titles?.[name] ?? '', role: 'heading'}]}); this.ctx.back = () => this.pop(); back._act = () => this.pop(); back.update(this.style); back.actor.set_style(`${back.actor.style ?? ''} padding-bottom: 8px;`); this.body.add_child(back.actor); }
-        if (this.spec.build && !name) { this.custom = this.spec.build(this.ctx, this); this.body.add_child(this.custom.actor); this.custom.update(this.style); } else { this.node = createNode(this.ctx, {...layout, _top: true}); this.body.add_child(this.node.actor); this.node.update(this.style); }
+        const build = name ? typeof layout === 'function' && layout : this.spec.build; if (build) { this.custom = build(this.ctx, this); this.body.add_child(this.custom.actor); this.custom.update(this.style); } else { this.node = createNode(this.ctx, {...layout, _top: true}); this.body.add_child(this.node.actor); this.node.update(this.style); }
     }
     push(name) { if (this.spec.views?.[name]) { this.views.push(name); this._show(this.spec.views[name], name); this.app.popups.place(); } }
     pop() { this.views.pop(); const n = this.views.at(-1); this._show(n ? this.spec.views[n] : this.spec.layout, n); this.app.popups.place(); }
@@ -73,19 +73,20 @@ export class PopupManager {
             global.focus_manager.add_group(p.actor);
         }
         this.place(); view.setOpen(true); if (spec.onOpen) this.app.perform({command: spec.onOpen}, view);
-        if (this.app.motion) { const up = view.bar.bottom; p.actor.set_pivot_point(0.5, up ? 1 : 0); p.actor.opacity = 0; p.actor.scale_x = p.actor.scale_y = 0.96; p.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_CUBIC}); }
+        if (this.app.motion) { const up = view.bar.bottom, [, w] = p.actor.get_preferred_width(-1), [, h] = p.actor.get_preferred_height(w), from = spec.flush ? view.actor.get_transformed_size() : null; p.actor.set_pivot_point(0.5, up ? 1 : 0); p.actor.opacity = from ? 160 : 0; p.actor.scale_x = from ? Math.min(1, from[0] / w) : 0.96; p.actor.scale_y = from ? Math.min(1, from[1] / h) : 0.96; p.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: spec.flush ? 220 : 160, mode: Clutter.AnimationMode.EASE_OUT_CUBIC}); }
     }
     _outside(e) {
         const [x, y] = e.get_coords(), a = this.current.actor, [ax, ay] = a.get_transformed_position(), [w, h] = a.get_transformed_size();
-        if (x >= ax && x < ax + w && y >= ay && y < ay + h) return Clutter.EVENT_STOP;
+        // Stopping a press here would also cancel the button under it.
+        if (x >= ax && x < ax + w && y >= ay && y < ay + h) return Clutter.EVENT_PROPAGATE;
         // A click on another widget goes straight to it.
-        const old = this.current.view, target = this.app.bars.map(b => b.viewAt(x, y)).find(Boolean); this.close(); if (target && target !== old) target.click(e.get_button?.() ?? 1); return Clutter.EVENT_STOP;
+        const old = this.current.view, {key} = this.current.spec, target = this.app.bars.map(b => b.viewAt(x, y)).find(Boolean); this.close(); if (target?.special?.clickAt) target.special.clickAt(x, y, e.get_button?.() ?? 1, target === old ? key : null); else if (target && target !== old) target.click(e.get_button?.() ?? 1); return Clutter.EVENT_STOP;
     }
     place() {
-        const p = this.current; if (!p) return; const {view, spec, actor} = p, s = scaleFactor(), m = view.bar.monitor, bar = view.bar, gap = (spec.offset ?? this.app.config.bar?.popupOffset ?? 6) * s;
+        const p = this.current; if (!p) return; const {view, spec, actor} = p, s = scaleFactor(), m = view.bar.monitor, bar = view.bar, gap = spec.flush ? 0 : (spec.offset ?? this.app.config.bar?.popupOffset ?? 6) * s;
         const room = m.height - bar.actor.height - gap - 16 * s; setCss(p.scroll, `max-height: ${Math.floor(room / s)}px; ${spec.height ? `height: ${spec.height}px;` : ''}`);
-        const [, w] = actor.get_preferred_width(-1), [, h] = actor.get_preferred_height(w), [ax] = view.actor.get_transformed_position(), [aw] = view.actor.get_transformed_size();
-        const x = spec.alignment === 'leading' ? ax : spec.alignment === 'trailing' ? ax + aw - w : ax + (aw - w) / 2, edge = bar.stripEdge();
+        const [, w] = actor.get_preferred_width(-1), [, h] = actor.get_preferred_height(w), [ax, aw] = spec.anchor ?? [view.actor.get_transformed_position()[0], view.actor.get_transformed_size()[0]];
+        const x = spec.alignment === 'leading' ? ax : spec.alignment === 'trailing' ? ax + aw - w : ax + (aw - w) / 2, edge = !spec.flush ? bar.stripEdge() : bar.bottom ? m.y + m.height : m.y + bar.below * s;
         actor.set_position(Math.round(Math.max(m.x + 8 * s, Math.min(x, m.x + m.width - w - 8 * s))), Math.round(bar.bottom ? edge - gap - Math.min(h, room) : edge + gap));
     }
     closeSoon() { if (this._timer || !this.current?.hover || this.current.stay) return; this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 260, () => { this._timer = 0; const c = this.current; if (c?.hover && !c.actor.hover && !c.view.hovered) this.close(); return GLib.SOURCE_REMOVE; }); }

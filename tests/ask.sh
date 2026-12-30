@@ -1,0 +1,13 @@
+# Search and ask: STYLE is button, island or search. Put stand-ins for claude, codex and xdg-terminal-exec first on the PATH.
+. <(sed -n 2p $ROOT/tests/input.sh) >/dev/null; sleep 1
+key() { sh_eval "global.sbKey($1);1" >/dev/null; sleep ${2:-.4}; }; type_() { sh_eval "{const e=$BOXJS;e.entry.text='$1';1}" >/dev/null; sleep .2; }
+press() { sh_eval "{const f=(a,t)=>t(a)?a:a.get_children().map(c=>f(c,t)).find(Boolean),b=f($BOXJS.actor,a=>a.label==='$1'),[x,y]=b.get_transformed_position(),[w,h]=b.get_transformed_size();global.sbClick(x+w/2,y+h/2);1}" >/dev/null; sleep ${2:-.6}; }
+sh_eval "$APP.openTarget=u=>{globalThis.opened=u};$APP.copy=t=>{globalThis.copied=t};1" >/dev/null; shot rest
+if [ "${STYLE:-button}" = search ]; then BOXJS="$APP.palette.box"; key "'Super_L','Shift_L','space'" .9; sh_eval "$APP.palette.entry.text='files over 1 GB';1" >/dev/null; sleep .4; shot search; key "'Tab'" .5; echo "tab opens ask: $(sh_eval "String(!!$BOXJS)+$BOXJS?.entry.text")"; key "'Escape'"; echo "escape goes back: $(sh_eval "String(!$BOXJS&&!!$APP.palette.panel)")"; key "'Tab'"
+else BOXJS="$APP.popups.current.custom"; sh_eval "{const v=$APP.bars[0].views.find(v=>v.widget.id==='ask'),[x,y]=v.actor.get_transformed_position(),[w,h]=v.actor.get_transformed_size();globalThis.at=[x+w/2,y+h/2];global.sbClick(...at);1}" >/dev/null; sleep .9; fi
+echo "engines: $(sh_eval "JSON.stringify([$APP.ask.engines,$APP.ask.engine])")"; type_ 'weather & rain'; shot google; key "'Return'"; echo "google: $(sh_eval "String(globalThis.opened)") closed: $(sh_eval "String(!$APP.popups.current&&!$APP.palette.panel)")"
+if [ "${STYLE:-button}" = search ]; then key "'Super_L','Shift_L','space'" .8; key "'Tab'"; else sh_eval "global.sbClick(...at);1" >/dev/null; sleep .8; fi
+type_ 'find files over 1 GB'; key "'Tab'"; echo "tab picks: $(sh_eval "$APP.ask.engine")"; key "'Return'" 1.6; shot answer; press 'Ask a follow-up'; type_ 'and folders?'; key "'Return'" 1.8; shot follow; echo "turns: $(sh_eval "String($APP.ask.turns.length)")"
+press Clear; type_ 'fail please'; key "'Return'" 1; shot error; press Clear; type_ 'slow one'; key "'Return'" .8; shot wait; press Stop; echo "stopped: $(sh_eval "String($APP.ask.busy)+$APP.ask.turns[0].error") still running: $(pgrep -fc "$TMPDIR/fakebin/claude")"
+press Codex; type_ 'hello'; key "'Return'" 1; echo "codex: $(sh_eval "$APP.ask.turns[0].a")"; press Copy; echo "copied: $(sh_eval "String(globalThis.copied)")"
+if [ "${STYLE:-button}" != search ]; then sh_eval "global.sbClick(...at);1" >/dev/null; sleep .8; echo "kept: $(sh_eval "$BOXJS.entry.text")"; press 'Open in terminal'; key "'Escape'"; fi; echo "saved: $(cat $BOX/state/capsule-bar/ask.json)"
