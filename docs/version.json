@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "0.13.0",
+      "notes": [
+        "Install and update Shellrail with apt, or download it as a .deb package",
+        "shellrail --on and shellrail --off turn the bar on and off from a terminal"
+      ],
+      "gnome": [
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51"
+      ],
+      "size": 454592,
+      "sha256": "2e0b512591570224ed12b9f9cddaf7a01ead7da57f1e50e8123bf47488510322",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.13.0/shellrail.zip"
+    },
+    {
       "version": "0.12.0",
       "notes": [
         "Works on Ubuntu 24.04 to 26.10, with GNOME 46 to 51",

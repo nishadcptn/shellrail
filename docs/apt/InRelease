@@ -1,0 +1,20 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Shellrail
+Label: Shellrail
+Suite: stable
+Architectures: all amd64 arm64
+Acquire-By-Hash: yes
+Description: Shellrail, a bar for GNOME
+Date: Thu, 31 Dec 2026 10:49:00 +0000
+SHA256:
+ 5138c3103dc66b346aa2f621f272fe3ee3242d99e5aeee310228c05218646820 974 Packages
+ 3989543868ebed6399669bcbc4cc24f3d2b2470bae16993478236d04ea509737 668 Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQSNmXPMdCyVIooKD+A6dCFkZWPgaAUCazYzHAAKCRA6dCFkZWPg
+aKfGAQC/421YcqKd38ozmmXb9VGftz1xccfoM+uc1JiDw7km2AD8CPVTZ+5Xs8Bp
+ya1CSHRUkIkQ1E8T+FhyTXwgMlwzPQQ=
+=6Lm7
+-----END PGP SIGNATURE-----

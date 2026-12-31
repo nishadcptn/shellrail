@@ -59,6 +59,28 @@ To remove it and bring back GNOME's panel and your original dock:
 
 The side and bottom docks restyle Ubuntu Dock, so they need it installed.
 
+### Or install it with apt
+
+Add Shellrail's repository once, and new versions arrive with your other updates:
+
+    sudo curl -fsSL https://shellrail.space/apt/shellrail.sources -o /etc/apt/sources.list.d/shellrail.sources
+    sudo apt update
+    sudo apt install shellrail
+
+Then turn it on, without `sudo`, and log out and back in:
+
+    shellrail --on
+
+The first file holds the address and the key that `apt` checks every download with. If you already use Shellrail from the line above, `shellrail --on` switches you to the `apt` copy and keeps your settings. The bar still tells you about new versions, and `apt` or Software Updater installs them.
+
+To remove it, run this while you're logged in, so the bar can put GNOME's panel and your original dock back:
+
+    sudo apt remove shellrail
+
+If other people on the computer use it too, each of them should run `shellrail --off` first. To forget the repository as well, delete `/etc/apt/sources.list.d/shellrail.sources`.
+
+Each [release](https://github.com/nishadcptn/shellrail/releases) also has a `shellrail.deb` to download. Installed that way, it doesn't update by itself.
+
 <details>
 <summary>Install by hand, or from the source code</summary>
 
@@ -82,7 +104,7 @@ Either way, log out and back in, then turn it on:
 
 - Click the logo at the left end of the bar, then **Bar Settings…**, or right-click the bar.
 - The configuration is in `~/.config/shellrail/config.json`. A mistake in the file keeps the last working bar.
-- `extension/bin/shellrail --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
+- `shellrail --help` lists the commands (`extension/bin/shellrail` if you didn't install it with `apt`): turn the bar on or off, refresh a widget, open a popup, send an event, check a file.
 - The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, `"allScreens": true` shows the bar on every screen, and `"banners"` sets where new notifications pop up: `"right"`, `"center"` or `"left"`.
 
 ## Keyboard shortcuts
@@ -116,6 +138,8 @@ Change them or turn them off in **Bar Settings → Behavior → Keyboard shortcu
     tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
 The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files and fills in `docs/version.json`, which installed copies read to find updates: add the new version and its notes there first, and publish the GitHub release before pushing that file. `tests/install.sh` tests installing them.
+
+`tools/package.sh` also makes `dist/shellrail.deb`. `tools/apt.sh KEYDIR` adds it to the `apt` repository in `docs/apt` and signs it with the key in that GnuPG folder, and `tests/apt.sh 24.04 /tmp/out` installs, updates and removes it in Docker with a throwaway key.
 
 To try another version of Ubuntu with its own GNOME, build its image once and run the drivers in Docker:
 

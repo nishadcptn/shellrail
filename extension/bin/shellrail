@@ -3,7 +3,27 @@
 call() { m=$1; shift; gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/Shellrail --method "org.gnome.Shell.Extensions.Shellrail.$m" "$@"; }
 quote() { printf '%s' "$1" | sed "s/\\\\/\\\\\\\\/g; s/'/\\\\'/g"; }
 here=$(dirname "$(readlink -f "$0")")
+id=shellrail@nishadcptn.github.io shell=org.gnome.shell
+# add an ID to one of GNOME's lists, enabled-extensions or disabled-extensions, or remove it
+list_add() { now=$(gsettings get $shell "$1"); case $now in *"'$2'"*) return ;; '@as []' | '[]') new="['$2']" ;; *) new="${now%]}, '$2']" ;; esac; gsettings set $shell "$1" "$new"; }
+list_remove() { now=$(gsettings get $shell "$1"); case $now in *"'$2'"*) gsettings set $shell "$1" "$(printf '%s' "$now" | sed "s/'$2', //; s/, '$2'//; s/'$2'//")" ;; esac; }
+yourself() { [ "$(id -u)" != 0 ] || { echo "Run this as yourself, without sudo." >&2; exit 1; }; }
+turn_on() {
+  yourself; mine=${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$id; ext=$(dirname "$here"); moved=
+  # GNOME prefers a copy in the home folder, so an old one there would hide this one and its updates
+  if [ "$ext" != "$mine" ] && [ -L "$mine" ]; then echo "GNOME will use your own copy instead: $mine is a link, so it was left alone." >&2
+  elif [ "$ext" != "$mine" ] && [ -d "$mine" ]; then rm -rf "${mine:?}"; moved=1; echo "Removed the copy in your home folder, so this one is used. Your settings are kept."; fi
+  [ -L "$mine" ] || gjs -m "$ext/apps/moved.js"
+  list_remove enabled-extensions capsule-bar@nishadcptn.github.io; list_remove disabled-extensions $id; list_add enabled-extensions $id
+  [ "$(gsettings get $shell disable-user-extensions)" = false ] || echo "Extensions are turned off on this computer. Turn them on in the Extensions app first."
+  # it starts at once if GNOME already knew it at login
+  if [ -z "$moved" ]; then for _ in 1 2 3 4 5 6 7 8; do case $(gnome-extensions info $id 2>/dev/null) in '') break ;; *"State: ACTIVE"*) echo "Shellrail is on."; return ;; esac; sleep .5; done; fi
+  echo "Shellrail is on. Log out and back in to start it."
+}
+turn_off() { yourself; gnome-extensions disable $id 2>/dev/null || true; list_remove enabled-extensions $id; echo "Shellrail is off. Turn it on again with: shellrail --on"; }
 case "$1" in
+  --on) turn_on ;;
+  --off) turn_off ;;
   --trigger) [ -n "$2" ] || { echo "--trigger needs an event name" >&2; exit 2; }; n=$2; shift 2; d=''; for a in "$@"; do d="$d'$(quote "${a%%=*}")': '$(quote "${a#*=}")', "; done; call Trigger "$n" "@a{ss} {${d%, }}" >/dev/null ;;
   --refresh) call Refresh "$2" ;;
   --popup) call Popup "$2" ;;
@@ -14,7 +34,8 @@ case "$1" in
   --agent) call Agent "$2" "$3" "${4:-}" ;;
   --query|--status) call Status ;;
   --validate) exec gjs -m "$here/../apps/validate.js" "${2:-${XDG_CONFIG_HOME:-$HOME/.config}/shellrail/config.json}" ;;
-  *) echo "Usage: shellrail --trigger EVENT [KEY=VALUE…] | --refresh ID | --popup ID | --palette | --reload | --status
+  *) echo "Usage: shellrail --on | --off
+       shellrail --trigger EVENT [KEY=VALUE…] | --refresh ID | --popup ID | --palette | --reload | --status
        shellrail --later TEXT | --agent ID working|waiting|done|ended [TITLE] | --validate [FILE]
        shellrail --focus [MINUTES|0|pause|stop]"; [ "$1" = --help ] || exit 2 ;;
 esac

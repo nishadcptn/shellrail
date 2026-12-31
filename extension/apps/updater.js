@@ -14,6 +14,12 @@ export function installedVersion(path) { try { return JSON.parse(read(`${path}/m
 /** Only a copy in the user's own folder is replaced: not one from a system package, nor a link to somebody's working copy. */
 export const canUpdate = path => { const home = `${GLib.get_user_data_dir()}/gnome-shell/extensions/${ID}`; return path === home && !GLib.file_test(home, GLib.FileTest.IS_SYMLINK); };
 
+/** The copy from Shellrail's .deb: apt replaces that one, and the bar only says when there's something new. */
+export const fromApt = path => path === `/usr/share/gnome-shell/extensions/${ID}` && GLib.file_test('/var/lib/dpkg/info/shellrail.list', GLib.FileTest.EXISTS);
+/** Whether apt knows where to find new versions, or only this one file was downloaded. */
+export const aptSource = () => GLib.file_test('/etc/apt/sources.list.d/shellrail.sources', GLib.FileTest.EXISTS);
+export const APT = 'sudo apt update && sudo apt install --only-upgrade shellrail';
+
 const start = (argv, flags) => Gio.Subprocess.new(argv, flags);
 const wait = p => new Promise((ok, no) => p.communicate_async(null, null, (x, r) => { try { const [, out] = x.communicate_finish(r); ok(x.get_successful() ? out ?? new GLib.Bytes(new Uint8Array()) : null); } catch (e) { no(e); } }));
 // -q ignores the user's curl settings, and the browser name says nothing about this computer.

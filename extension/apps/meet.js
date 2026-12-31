@@ -12,3 +12,5 @@ export function setMeet(on, ext) {
     put(starter(), `#!/bin/sh\n# Started by Chrome for Google Meet controls in the Shellrail bar. Does nothing once Shellrail is gone.\n[ -f ${js} ] && exec gjs -m ${js}\n`, 0o755);
     put(file(), `${JSON.stringify({name: HOST, description: 'Google Meet controls in the Shellrail bar', path: starter(), type: 'stdio', allowed_origins: [`chrome-extension://${ID}/`]}, null, 2)}\n`, 0o644);
 }
+/** Shellrail moved to another folder: start the helper from there. */
+export function moveMeet(ext) { if (!meetReady() || new TextDecoder().decode(GLib.file_get_contents(starter())[1]).includes(quote(`${ext}/apps/meet-host.js`))) return false; setMeet(true, ext); return true; }

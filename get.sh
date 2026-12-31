@@ -9,6 +9,7 @@ base=${SHELLRAIL_URL:-https://github.com/nishadcptn/shellrail/releases/latest/do
 all=${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions
 dest=$all/$id
 shell=org.gnome.shell
+apt=/var/lib/dpkg/info/shellrail.list  # there when it came from apt or a .deb
 
 fail() { echo "Shellrail: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || fail "'$1' is missing. On Ubuntu, run: sudo apt install $2"; }
@@ -39,10 +40,12 @@ remove() {
 uninstall() {
     need gsettings libglib2.0-bin
     remove "$id"; [ ! -d "$all/$old" ] || remove "$old"
+    [ ! -e "$apt" ] || { echo "Shellrail is off. To remove it from this computer, run: sudo apt remove shellrail"; return; }
     echo "Shellrail is removed. Your settings are still in ~/.config/shellrail."
 }
 
 install() {
+    [ ! -e "$apt" ] || fail "it's already installed with apt. Turn it on with: shellrail --on. To update it, run: sudo apt update && sudo apt install --only-upgrade shellrail"
     need gnome-shell gnome-shell; need gsettings libglib2.0-bin; need curl curl; need sha256sum coreutils; need gnome-extensions gnome-shell
     version=$(gnome-shell --version 2>/dev/null | sed 's/[^0-9]*\([0-9]*\).*/\1/')
     case "$version" in 4[6-9]|5[01]) ;; *) fail "this version needs GNOME 46 to 51, and you have GNOME ${version:-(unknown)}. Nothing was changed." ;; esac
@@ -54,6 +57,7 @@ install() {
     [ -d "$dest" ] && done="updated" || done="installed"
     gnome-extensions install --force "$tmp/shellrail.zip" || fail "GNOME couldn't install the download."
     chmod +x "$dest/bin/shellrail"
+    gjs -m "$dest/apps/moved.js" 2>/dev/null || true  # for people who used apt before
     list_remove disabled-extensions "$id"; list_add enabled-extensions "$id"
     [ ! -d "$all/$old" ] || { remove "$old"; echo "Shellrail replaces Capsule Bar and will use its settings."; }
     echo "Shellrail is $done. Log out and back in to start it."

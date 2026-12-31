@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import {available, updateOptions, WEEK} from '../lib/updates.js';
 import {spinner} from './widgets.js';
-import {Install, canUpdate, check, installedVersion, logOut, readState, saveState} from './updater.js';
+import {APT, Install, aptSource, canUpdate, check, fromApt, installedVersion, logOut, readState, saveState} from './updater.js';
 
 const HERE = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0])), V = Gtk.Orientation.VERTICAL, H = Gtk.Orientation.HORIZONTAL;
 const PAGES = 'https://github.com/nishadcptn/shellrail/releases';
@@ -26,14 +26,18 @@ class Window {
     show(title, children, ...buttons) {
         this.win.set_default_size(400, -1);
         for (let c; (c = this.body.get_first_child());) this.body.remove(c); this.body.append(label(title, ['title-2'])); children.forEach(c => this.body.append(c)); const row = new Gtk.Box({orientation: H, spacing: 9, homogeneous: true, margin_top: 8});
-        buttons.forEach(([text, run, main]) => { const b = new Gtk.Button({label: text, css_classes: main ? ['suggested-action'] : [], height_request: 40, hexpand: true}); b.connect('clicked', run); row.append(b); if (main) this.win.default_widget = b; }); this.body.append(row); (buttons.find(b => b[2]) ? this.win.default_widget : row.get_last_child()).grab_focus();
+        buttons.forEach(([text, run, main]) => { const b = new Gtk.Button({label: text, css_classes: main ? ['suggested-action'] : [], height_request: 40, hexpand: true}); b.connect('clicked', () => run(b)); row.append(b); if (main) this.win.default_widget = b; }); this.body.append(row); (buttons.find(b => b[2]) ? this.win.default_widget : row.get_last_child()).grab_focus();
     }
     close() { this.win.close(); }
     news(r, have) {
         const list = new Gtk.Box({orientation: V, spacing: 7, css_classes: ['card', 'notes']}); r.notes.forEach(n => { const row = new Gtk.Box({spacing: 9}); row.append(label('•', [], {valign: Gtk.Align.START})); row.append(label(n, [], {justify: Gtk.Justification.LEFT, xalign: 0, hexpand: true})); list.append(row); });
-        const more = new Gtk.LinkButton({label: 'Read everything that changed', uri: `${PAGES}/tag/v${r.version}`, halign: Gtk.Align.CENTER}), own = canUpdate(HERE), top = [label(`You have ${have}`, ['dim-label']), ...(r.notes.length ? [list] : []), more];
+        const more = new Gtk.LinkButton({label: 'Read everything that changed', uri: `${PAGES}/tag/v${r.version}`, halign: Gtk.Align.CENTER}), own = canUpdate(HERE), later = ['Later', () => { saveState({later: {version: r.version, until: Date.now() + WEEK}}); this.close(); }], top = [label(`You have ${have}`, ['dim-label']), ...(r.notes.length ? [list] : []), more];
+        if (fromApt(HERE) && aptSource()) {
+            const code = label(APT, ['card', 'monospace', 'notes'], {selectable: true, focusable: false}); this.show(`Shellrail ${r.version}`, [...top, label('You installed Shellrail with apt. Update it in Software Updater, or run this in a terminal:'), code], later, ['Copy command', b => { this.win.get_clipboard().set(APT); b.label = 'Copied'; }, true]); return;
+        }
+        if (fromApt(HERE)) { this.show(`Shellrail ${r.version}`, [...top, label('You installed Shellrail from a downloaded package. Download the new shellrail.deb and open it to update.')], later, ['Open the download page', () => { new Gtk.UriLauncher({uri: `${PAGES}/tag/v${r.version}`}).launch(this.win, null, null); }, true]); return; }
         if (!own) { this.show(`Shellrail ${r.version}`, [...top, label('This copy wasn’t installed in your home folder, so update it the way you installed it.')], ['Close', () => this.close()]); return; }
-        this.show(`Shellrail ${r.version}`, top, ['Later', () => { saveState({later: {version: r.version, until: Date.now() + WEEK}}); this.close(); }], ['Update', () => this.update(r, have), true]);
+        this.show(`Shellrail ${r.version}`, top, later, ['Update', () => this.update(r, have), true]);
     }
     async update(r, have) {
         const bar = new Gtk.ProgressBar({margin_top: 6}), text = label(`Downloading ${r.version}`, ['dim-label']), job = this.job = new Install(r, HERE); this.show('Updating…', [bar, text], ['Cancel', () => job.cancel()]);

@@ -1,0 +1,23 @@
+Package: shellrail
+Architecture: all
+Version: 0.13.0
+Priority: optional
+Section: gnome
+Maintainer: Nishad CP <cpnishadtn@gmail.com>
+Installed-Size: 1123
+Depends: gnome-shell (>= 46~), gjs, gir1.2-gtk-4.0, gir1.2-adw-1, libglib2.0-bin, curl
+Suggests: gnome-shell-ubuntu-extensions, tesseract-ocr
+Filename: ./shellrail_0.13.0_all.deb
+Size: 257276
+MD5sum: 1e82d5c472f1b239c3e5b7df1824655a
+SHA1: 24dad398f3ccc0d60bc9884008118b26b255f33d
+SHA256: 903e6566f92948ab091e362822d6e4fc4328da2b608affc1910a359b72659764
+SHA512: a96b38a94dae1b21c68626a1f14388d328fbc0f0f6f53ec2177fdb47df207e6b2937c3c38580a41550a0d4f3d28b70de3a28cd52a23e15238b1f8a3a36270d1e
+Homepage: https://shellrail.space
+Description: configurable bar for GNOME
+ Shellrail replaces GNOME's top panel with a bar you can arrange and restyle,
+ with themes, widgets, popups, a command palette, dock styles and a store.
+ .
+ After installing it, each person turns it on with "shellrail --on" and then
+ logs out and back in.
+

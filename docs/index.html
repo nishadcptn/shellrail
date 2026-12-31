@@ -50,6 +50,10 @@
 <section class="get" id="install"><div class="in"><h2>Install it with one line.</h2>
 <div class="cmd"><code>curl -fsSL https://shellrail.space/get.sh | sh</code><button data-copy>Copy</button></div>
 <p>Then log out and back in. It doesn’t need sudo. When a new version is ready, a dot appears on the logo menu, and you can update from there.</p>
+<details><summary>Install it with apt instead</summary>
+<p>Add Shellrail’s repository once, and new versions arrive with your other updates:</p><div class="cmd" style="margin-top:14px"><code>sudo curl -fsSL https://shellrail.space/apt/shellrail.sources -o /etc/apt/sources.list.d/shellrail.sources &amp;&amp; sudo apt update &amp;&amp; sudo apt install shellrail</code><button data-copy>Copy</button></div>
+<p>Turn it on, then log out and back in:</p><div class="cmd" style="margin-top:14px"><code>shellrail --on</code><button data-copy>Copy</button></div>
+<p>To remove it, run this while you’re logged in, so your old panel and dock come back:</p><div class="cmd" style="margin-top:14px"><code>sudo apt remove shellrail</code><button data-copy>Copy</button></div></details>
 <details><summary>Remove it, or install by hand</summary>
 <p>To remove it and get your old panel and dock back:</p><div class="cmd" style="margin-top:14px"><code>curl -fsSL https://shellrail.space/get.sh | sh -s -- --uninstall</code><button data-copy>Copy</button></div>
 <p>Rather not run a script from the internet? <a href="https://github.com/nishadcptn/shellrail/blob/master/get.sh">Read it first</a>, or follow the <a href="https://github.com/nishadcptn/shellrail#install">manual steps</a>.</p></details>

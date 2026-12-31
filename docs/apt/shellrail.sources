@@ -1,0 +1,14 @@
+X-Repolib-Name: Shellrail
+Types: deb
+URIs: https://shellrail.space/apt/
+Suites: ./
+Signed-By:
+ -----BEGIN PGP PUBLIC KEY BLOCK-----
+ .
+ mDMEazYzGhYJKwYBBAHaRw8BAQdAJrxUkafIUPzq4ouHhUua65olkYzySgzhg+TB
+ 4WxJBFC0ElNoZWxscmFpbCBwYWNrYWdlc4iQBBMWCgA4FiEEjZlzzHQslSKKCg/g
+ OnQhZGVj4GgFAms2MxoCGwMFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AACgkQOnQh
+ ZGVj4GhL1gD/am3RYwDUqeOC/CIlhk1+hbJGRT3JQSl/irMMm4iLCHABAMjwYA2h
+ FRvadvzVAYAW9bQr1Uzjequc+T3J0arO/7sG
+ =toR/
+ -----END PGP PUBLIC KEY BLOCK-----
