@@ -27,6 +27,9 @@ export class Palette {
     get enabled() { return this.cfg.enabled ?? !!(this.cfg.hotkey || this.cfg.doublePress); }
     /** Copied text stays in memory only, and password managers' secrets are skipped. */
     _clip() { if (!this.enabled || this.cfg.clipboard?.enabled !== true) return; const types = St.Clipboard.get_default().get_mimetypes(St.ClipboardType.CLIPBOARD); if (types.includes('x-kde-passwordManagerHint')) return; St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_c, t) => { if (!t?.trim() || t.length > 100000) return; this.clips = [t, ...this.clips.filter(x => x !== t)].slice(0, this.cfg.clipboard?.limit ?? 50); }); }
+    openClips() { this.close(); this.mode = 'clips'; this.open(); }
+    /** Straight to asking, or to searching when asking is off. */
+    askNow() { this.close(); this.open(); if (this.asks) this._ask(); }
     toggle() { if (this.panel) this.close(); else this.open(); }
     items() {
         const {app, cfg} = this, on = new Set(cfg.sources ?? ['windows', 'apps', 'dockedApps', 'toggles', 'audio', 'popups', 'stableBar', 'files', 'system']), out = [], add = (key, title, icon, runIt, more = {}) => out.push({key, title, icon, run: runIt, ...more}), sys = Shell.AppSystem.get_default(), tracker = Shell.WindowTracker.get_default();

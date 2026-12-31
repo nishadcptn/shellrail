@@ -56,6 +56,8 @@ export class WidgetView {
     get dataState() { const o = this.output(); return o.state && !['hover', 'open', 'focused', 'visible', 'empty', 'mode'].includes(o.state) ? o.state : ruleState(this.widget.rules, o); }
     states() { return [this.dataState, this.hovered && 'hover', this.opened && this.widget.type !== 'dock' && 'open'].filter(Boolean); }
     layers() { const c = this.app.config, w = this.widget, g = this.group ? resolveStyle([c.groupDefaults, c.groups[this.group]?.style]) : null, o = this.output(); return [c.defaults, w.role ? c.roles?.[w.role] : null, g?.foreground ? {foreground: g.foreground} : null, w.style, o.style, o.color ? {foreground: o.color} : null]; }
+    /** The capsule around this widget, or the shape a capsule of its own should match. */
+    pill() { const c = this.app.config, s = resolveStyle([c.groupDefaults, this.group ? c.groups[this.group]?.style : null]); if (s.background == null) return null; const p = padding(s); return {group: !!this.group, radius: s.cornerRadius ?? 0, gap: Math.min(p.top, p.left) + (s.borderColor ? Math.max(1, Math.round(s.borderWidth ?? 1)) : 0)}; }
     /** The blocks a widget without its own layout draws. */
     layout(out) {
         const w = this.widget; if (w.layout) return w.layout; const text = {type: 'field', field: 'text', hideWhenEmpty: 'text_'}, icon = (w.icon !== '' && (w.icon ?? out.icon)) ? {type: 'symbol', source: 'icon'} : null, row = (...c) => ({type: 'row', children: c.filter(Boolean)});
@@ -80,15 +82,19 @@ export class WidgetView {
         if (w.type === 'spacer') { this.actor.set_style(`width: ${w.style?.width ?? 16}px;`); return; }
         const out = this.output(), style = this.style = resolveStyle([{paddingHorizontal: 10, paddingVertical: 6, spacing: 6, iconSize: 13, fontSize: 13, cornerRadius: 14}, ...this.layers()], this.states());
         this.ctx.appearance = this.bar.appearance; let visible = true;
+        // In a capsule the highlight follows its curve, with the same gap all around. A capsule of its own is as tall as the others.
+        let tall = 0; const pill = this.pill(), minimum = Math.ceil((style.fontSize ?? 13) * 1.35), p = padding(style); this.inner = pill?.group ? {radius: Math.max(2, pill.radius - pill.gap), height: minimum + p.top + p.bottom} : null;
+        if (this.inner && w.style?.cornerRadius == null) style.cornerRadius = this.inner.radius; else if (pill && !pill.group && style.background != null) { const more = pill.gap - (style.borderColor ? 1 : 0); tall = minimum + p.top + p.bottom + 2 * more; p.top = p.bottom = 0; }
+        if (w.type === 'workspaces' && this.inner) { p.top = p.bottom = p.left = p.right = 0; if (w.style?.background == null) style.background = null; }
         // On a background of its own, the shape casts the shadow and the text stays clean.
         const inner = style.background != null ? {...style, shadowColor: null} : style;
         if (this.special) { this.special.update(inner); visible = this.special.visible !== false; } else {
             const layout = this.layout(out), key = JSON.stringify(layout); if (this._key !== key) { this._key = key; this.node?.actor.destroy(); this.node = layout ? createNode(this.ctx, layout) : null; if (this.node) this.panel.content.add_child(this.node.actor); }
             this.node?.update(inner); visible = !!this.node && (!this.provider || !!this.provider.output) && (this.node.actor.get_n_children?.() === 0 || this.node.actor.get_children().some(c => c.visible));
         }
-        this.overlay?.update(style); const p = padding(style); if (w.type === 'workspaces' && this.group) { p.top = Math.max(0, p.top - 3); p.bottom = Math.max(0, p.bottom - 3); } const minimum = Math.ceil((style.fontSize ?? 13) * 1.35); this.wanted = visible; if (!this.overflowed) this.actor.visible = visible;
+        this.overlay?.update(style); if (w.type === 'workspaces' && this.group && !this.inner) { p.top = Math.max(0, p.top - 3); p.bottom = Math.max(0, p.bottom - 3); } this.wanted = visible; if (!this.overflowed) this.actor.visible = visible;
         this.panel.restyle({...style, width: null, height: null, minWidth: null, maxWidth: null}, this.ctx.appearance, {shape: style.shadowFrom === 'shape' || style.background != null});
-        setCss(this.panel.content, `padding: ${style.height != null ? 0 : p.top}px ${p.right}px ${style.height != null ? 0 : p.bottom}px ${p.left}px; min-height: ${style.height ?? minimum}px; ${style.width != null ? `width: ${style.width - p.left - p.right}px;` : ''}`);
+        setCss(this.panel.content, `padding: ${style.height != null ? 0 : p.top}px ${p.right}px ${style.height != null ? 0 : p.bottom}px ${p.left}px; ${tall && style.height == null ? `height: ${tall}px` : `min-height: ${style.height ?? minimum}px`}; ${style.width != null ? `width: ${style.width - p.left - p.right}px;` : ''}`);
         this.actor.opacity = Math.round(255 * (style.opacity ?? 1)); this.actor.translation_x = style.offsetX ?? 0; this.actor.translation_y = style.offsetY ?? 0;
         if (this.provider?.error && this.widget.type === 'script') this.actor.opacity = 140; if (this._wasVisible !== visible) { this._wasVisible = visible; this.bar.relayout(); }
     }
@@ -109,7 +115,7 @@ export class WidgetView {
     _scroll(e) {
         const d = scrollDelta(e); if (!d) return Clutter.EVENT_STOP; this._acc = (this._acc ?? 0) + d; const a = this.widget.actions;
         if (['audio', 'microphone'].includes(this.providerType) && !a?.scrollUp) { this.provider.step(d * 0.04); return Clutter.EVENT_STOP; }
-        if (Math.abs(this._acc) < 1) return Clutter.EVENT_STOP; const up = this._acc > 0; this._acc = 0; const command = up ? a?.scrollUp : a?.scrollDown; if (command) this.app.perform({command, env: {SENDER: 'mouse.scrolled', SCROLL_DELTA: up ? 1 : -1}}, this); else this.special?.scroll?.(up); return Clutter.EVENT_STOP;
+        const enough = e.get_scroll_source() === Clutter.ScrollSource.FINGER ? 4 : 0.99; if (Math.abs(this._acc) < enough) return Clutter.EVENT_STOP; const up = this._acc > 0; this._acc = 0; const command = up ? a?.scrollUp : a?.scrollDown; if (command) this.app.perform({command, env: {SENDER: 'mouse.scrolled', SCROLL_DELTA: up ? 1 : -1}}, this); else this.special?.scroll?.(up); return Clutter.EVENT_STOP;
     }
     _hover() {
         this.hovered = this.actor.hover; this.update(); const w = this.widget, command = this.hovered ? w.actions?.mouseEntered : w.actions?.mouseExited; if (command) this.app.perform({command, env: {SENDER: this.hovered ? 'mouse.entered' : 'mouse.exited'}}, this);

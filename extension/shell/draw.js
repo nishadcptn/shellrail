@@ -117,8 +117,9 @@ export const Slider = GObject.registerClass(class SbSlider extends St.DrawingAre
     vfunc_scroll_event(event) { const d = scrollDelta(event); if (d) this._set(this._v + d * 0.05, true); return Clutter.EVENT_STOP; }
     vfunc_key_press_event(event) { const k = event.get_key_symbol(), d = k === Clutter.KEY_Right || k === Clutter.KEY_Up ? 0.05 : k === Clutter.KEY_Left || k === Clutter.KEY_Down ? -0.05 : 0; if (!d) return Clutter.EVENT_PROPAGATE; this._set(this._v + d, true); return Clutter.EVENT_STOP; }
 });
-/** +1 up, -1 down; fractions for touchpads. */
+/** +1 up, -1 down; fractions for touchpads. GNOME also sends each turn in a second form, marked as emulated: that copy doesn't count. */
 export function scrollDelta(event) {
+    if (event.get_flags() & Clutter.EventFlags.FLAG_POINTER_EMULATED) return 0;
     switch (event.get_scroll_direction()) {
     case Clutter.ScrollDirection.UP: return 1; case Clutter.ScrollDirection.DOWN: return -1;
     case Clutter.ScrollDirection.SMOOTH: return -event.get_scroll_delta()[1]; default: return 0;

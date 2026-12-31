@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "0.11.0",
+      "notes": [
+        "Keyboard shortcuts for search, music, focus mode, your meeting and more. Press Super+Shift+K to see them all",
+        "Change them or turn them off in Bar Settings, on the Behavior page",
+        "Scrolling over the workspaces now moves one at a time, and volume steps are smaller",
+        "Highlights follow the curve of their capsule, and all capsules are the same height"
+      ],
+      "gnome": [
+        "50"
+      ],
+      "size": 448883,
+      "sha256": "c4cb7e6b0f73d643bc3509549ba845dbd1841ba5480a4549d3927b07e02e1f91",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.11.0/shellrail.zip"
+    },
+    {
       "version": "0.10.0",
       "notes": [
         "Google Meet in the bar: mute, stop your camera, raise your hand or leave without looking for the tab",

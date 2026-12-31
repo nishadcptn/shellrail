@@ -25,7 +25,8 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 - **Arrange by dragging:** right-click the bar, choose **Arrange Widgets**, and drag them where you want them.
 - **Share your setup:** save your look and widgets to one file in **Bar Settings → Configuration**. Your commands, web addresses, folders and playlists stay out of it, and opening a file shows what will change first.
 - **Notifications:** read, clear and act on them in the calendar popup.
-- **Command palette:** <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>.
+- **Command palette:** press <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to open apps, change settings, find files, do sums and convert units.
+- **Keyboard shortcuts** for search, music, focus mode, arranging and more. See [the list](#keyboard-shortcuts).
 - **Search and ask:** search the web, or ask Claude or Codex and read the answer in the bar. Choose a button, an island that hangs from the top edge, or just the command palette. Claude and Codex appear when their command-line apps are installed. They run without access to your files or commands, and your questions go to Anthropic or OpenAI through your own account.
 - **Answer Claude and Codex from the bar:** when Claude Code or Codex needs your permission in a terminal, the bar shows the whole request, and you allow or deny that one. Off until you turn it on in **Bar Settings → Ask**, which first shows the lines it adds to their settings files. Codex also asks you to trust them once, with `/hooks`. If you keep many terminals in one window, as Orca does, also turn on **Ask in the bar even when its window is in use**. Turn it off there before you remove Shellrail; lines left behind do nothing.
 - **Google Meet in the bar:** mute, stop your video, raise your hand or leave a call without looking for its tab. The controls are only there during a call, in one of three styles. Turn it on in **Bar Settings → Behavior → Meetings**. It needs a small add-on in Google Chrome, which you add once by hand in each profile you use for meetings. The add-on only runs on `meet.google.com` and sends nothing over the internet. If Google changes Meet's page, it may need an update.
@@ -83,6 +84,25 @@ Either way, log out and back in, then turn it on:
 - The configuration is in `~/.config/shellrail/config.json`. A mistake in the file keeps the last working bar.
 - `extension/bin/shellrail --help` lists the commands: refresh a widget, open a popup, send an event, check a file.
 - The format follows [StableBar's](https://github.com/stablebox/StableBar), so its documentation applies to most options. Extra options for GNOME are under `"gnome"`: `"hidePanel": false` keeps GNOME's panel, `"allScreens": true` shows the bar on every screen, and `"banners"` sets where new notifications pop up: `"right"`, `"center"` or `"left"`.
+
+## Keyboard shortcuts
+
+| Keys | What they do |
+|---|---|
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Search |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Music player |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Ask Google, Claude or Codex |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> | Clipboard history |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Start or stop focusing |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | What Claude and Codex ask |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | Mute or unmute your Google Meet call |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> | Arrange widgets |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Bar settings |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | Show all shortcuts |
+| <kbd>Super</kbd>+<kbd>S</kbd> | Quick settings |
+| <kbd>Super</kbd>+<kbd>V</kbd> | Notifications |
+
+Change them or turn them off in **Bar Settings → Behavior → Keyboard shortcuts**. If something else already uses the same keys, Shellrail leaves them alone and says so there. Clipboard history has to be turned on first, on the same page.
 
 ## Limits
 

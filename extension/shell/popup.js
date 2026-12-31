@@ -33,7 +33,8 @@ export class Popup {
         this.app = app; this.view = view; this.spec = spec; this.hover = hover; this.widget = view.widget; this.views = [];
         const {config} = app, w = view.widget;
         const strip = s => { const {paddingHorizontal: _a, paddingVertical: _b, spacing: _c, paddingLeading: _d, paddingTrailing: _e, paddingTop: _f, paddingBottom: _g, width: _w, height: _h, opacity: _o, offsetX: _x, offsetY: _y, minWidth: _m, maxWidth: _n, states: _s, hoverBackground: _hb, hoverForeground: _hf, shadowFrom: _sf, ...rest} = s ?? {}; return rest; };
-        this.style = resolveStyle([{paddingHorizontal: 16, paddingVertical: 16, spacing: 12, width: 360, cornerRadius: 14, fontSize: 13}, strip(config.defaults), config.popupDefaults, {...strip(w.style), background: undefined, borderColor: undefined}, spec.style, w.popupBackground !== undefined ? {background: w.popupBackground} : null].map(l => l && Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined))));
+        // The shadow falls away from the bar, not onto it.
+        this.style = resolveStyle([{shadowOffsetY: view.bar.bottom ? -10 : 10, paddingHorizontal: 16, paddingVertical: 16, spacing: 12, width: 360, cornerRadius: 14, fontSize: 13}, strip(config.defaults), config.popupDefaults, {...strip(w.style), background: undefined, borderColor: undefined}, spec.style, w.popupBackground !== undefined ? {background: w.popupBackground} : null].map(l => l && Object.fromEntries(Object.entries(l).filter(([, v]) => v !== undefined))));
         // Text sizes in a compact bar are too small or light for a panel.
         this.style.fontSize = Math.max(12, this.style.fontSize);
         this.panel = new Panel({reactive: true, style_class: 'sb-popup', can_focus: true}); this.actor = this.panel.actor;
