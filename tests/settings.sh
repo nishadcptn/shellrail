@@ -4,4 +4,4 @@ look() { python3 -I -c "import json,sys;j=json.load(open(sys.argv[1]));print(sys
 C() { sh_eval "global.sbClick($1,$2)" >/dev/null; sleep 1.3; }
 look start; C 800 230; look "Glass card:"; shot s1; C 990 230; look "Capsules card:"; shot s2; C 1065 130; look "undo:"; C 990 230
 sh_eval "global.sbKey('End')" >/dev/null
-for i in 1 2 3 4 5 6 7; do sh_eval "{const C=imports.gi.Clutter,d=(global.sbw??=C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE));d.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(),800,700);d.notify_discrete_scroll(imports.gi.GLib.get_monotonic_time(),C.ScrollDirection.DOWN,C.ScrollSource.WHEEL);1}" >/dev/null; sleep .15; done; sleep .6; shot s3
+for i in 1 2 3 4 5 6 7; do sh_eval "{const C=imports.gi.Clutter,d=(global.sbw??=(C.get_default_backend?.() ?? global.stage.context.get_backend()).get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE));d.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(),800,700);d.notify_discrete_scroll(imports.gi.GLib.get_monotonic_time(),C.ScrollDirection.DOWN,C.ScrollSource.WHEEL);1}" >/dev/null; sleep .15; done; sleep .6; shot s3

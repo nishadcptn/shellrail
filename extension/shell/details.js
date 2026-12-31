@@ -13,6 +13,7 @@ import {setVolume, run} from './providers.js';
 import {formatDate, isoWeek} from '../lib/dateformat.js';
 import {textCss, css, parseColor, inherited} from '../lib/style.js';
 import {percent} from '../lib/format.js';
+import {Box, brightness} from './compat.js';
 
 const A = Clutter.ActorAlign, V = Clutter.Orientation.VERTICAL;
 const T = (text, role, style, more) => ({type: 'text', text, role, style, ...more}), F = (field, role, style, more) => ({type: 'field', field, role, style, ...more});
@@ -64,7 +65,7 @@ export function detailsFor(view) {
 
 /** Small helpers shared by the hand-built panels. */
 class Custom {
-    constructor(ctx) { this.ctx = ctx; this.nodes = []; this.timers = []; this.signals = []; this.actor = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 12px;'}); this.data = {fields: {}, values: {}, lists: {}}; this.inner = {...ctx, output: () => this.data, perform: a => this.act(a) || ctx.perform(a)}; }
+    constructor(ctx) { this.ctx = ctx; this.nodes = []; this.timers = []; this.signals = []; this.actor = new Box({orientation: V, x_expand: true, style: 'spacing: 12px;'}); this.data = {fields: {}, values: {}, lists: {}}; this.inner = {...ctx, output: () => this.data, perform: a => this.act(a) || ctx.perform(a)}; }
     act() { return false; }
     block(b, row = null, parent = this.actor) { const n = createNode(this.inner, b, row); this.nodes.push(n); parent.add_child(n.actor); return n; }
     update(style) { this.style = style; this.refresh?.(); this.nodes = this.nodes.filter(n => !n._gone); this.nodes.forEach(n => n.update(style)); }
@@ -102,7 +103,7 @@ const ago = t => { const m = Math.floor(GLib.DateTime.new_now_local().difference
 const plain = n => { const t = n.body ?? ''; return (n.useBodyMarkup ? t.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&amp;/g, '&') : t).trim(); };
 class NotificationsPanel extends Custom {
     constructor(ctx) {
-        super(ctx); this.list = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 8px;'}); this.actor.add_child(this.list); this.block(D);
+        super(ctx); this.list = new Box({orientation: V, x_expand: true, style: 'spacing: 8px;'}); this.actor.add_child(this.list); this.block(D);
         this.block({type: 'toggle', title: 'Do Not Disturb', source: 'dnd', set: 'dnd'}); this.block(R([T('Clear All', null, null, {native: {clear: true}, onClick: 'c', fitWidth: true, alignment: 'trailing'})], {hideWhenEmpty: 'any'}));
         const tray = Main.messageTray; tray.connectObject('source-added', (_t, s) => { this._follow(s); this._queue(); }, 'source-removed', () => this._queue(), this); tray.getSources().forEach(s => this._follow(s));
     }
@@ -115,7 +116,7 @@ class NotificationsPanel extends Custom {
         if (!all.length) { this.list.add_child(label('No notifications', {...dim, fontSize: 13}, {x_align: A.CENTER, x_expand: true})); return; }
         const surface = css(parseColor(this.ctx.config.tokens?.surfaceRaised ?? '#80808026', ap) ?? {r: 128, g: 128, b: 128, a: 0.15});
         for (const n of all.slice(0, 30)) {
-            const box = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 3px;'}), top = new St.BoxLayout({style: 'spacing: 7px;'}), b = new St.Button({child: box, can_focus: true, track_hover: true, x_expand: true, accessible_name: `${n.source.title}: ${n.title}`}), paint = () => b.set_style(`padding: 10px 12px; border-radius: 12px; text-align: left; background-color: ${surface}; ${b.hover || b.has_key_focus() ? 'box-shadow: inset 0 0 0 100px rgba(128,128,128,0.18);' : ''}`); paint(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, paint);
+            const box = new Box({orientation: V, x_expand: true, style: 'spacing: 3px;'}), top = new St.BoxLayout({style: 'spacing: 7px;'}), b = new St.Button({child: box, can_focus: true, track_hover: true, x_expand: true, accessible_name: `${n.source.title}: ${n.title}`}), paint = () => b.set_style(`padding: 10px 12px; border-radius: 12px; text-align: left; background-color: ${surface}; ${b.hover || b.has_key_focus() ? 'box-shadow: inset 0 0 0 100px rgba(128,128,128,0.18);' : ''}`); paint(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, paint);
             const icon = n.source.icon ?? n.gicon; if (icon) top.add_child(new St.Icon({gicon: icon, icon_size: 16, y_align: A.CENTER, style: textCss(base, ap)})); top.add_child(label(n.source.title ?? '', dim)); top.add_child(label(ago(n.datetime), dim, {x_expand: true}));
             const x = new St.Button({child: symbolIcon('xmark', 11), can_focus: true, track_hover: true, accessible_name: 'Dismiss', y_align: A.CENTER}), px = () => x.set_style(`padding: 4px; border-radius: 10px; ${textCss(base, ap)}; background-color: ${x.hover || x.has_key_focus() ? 'rgba(128,128,128,0.4)' : 'transparent'};`); px(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) x.connect(e, px); x.connect('clicked', () => n.destroy()); top.add_child(x);
             box.add_child(top); box.add_child(label(n.title ?? '', {...base, fontWeight: 'bold'}, {x_align: A.START})); const text = plain(n); if (text) { const l = label(text, {...base, fontSize: 12}, {x_align: A.START}); l.clutter_text.line_wrap = true; l.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR; l.set_style(`${l.style} max-height: 52px;`); box.add_child(l); }
@@ -156,7 +157,7 @@ class SoundPanel extends Custom {
         for (const k of ['output', 'input']) { const s = this._stream(k); f[`${k}Name`] = s?.description ?? ''; v[k] = s && !s.is_muted ? s.volume / max : 0; f[`${k}Icon`] = k === 'output' ? !s || s.is_muted ? 'speaker.slash' : 'speaker.wave.2' : !s || s.is_muted ? 'mic.slash' : 'mic'; l[`${k}Devices`] = this._devices(k); }
         f.none = f.outputName || f.inputName ? '' : 'No sound devices'; const inputs = this.mixer.get_sink_inputs().filter(s => !s.is_event_stream); f.apps = inputs.length ? 'true' : ''; this.data = {fields: f, values: v, lists: l};
         // A browser has a stream for each tab, so an app's streams share a row.
-        const groups = Map.groupBy(inputs, s => s.application_id || s.name || String(s.id)); for (const [key, a] of this.apps) if (!groups.has(key)) { a.node._gone = true; a.row.destroy(); this.apps.delete(key); }
+        const groups = new Map(); for (const s of inputs) { const k = s.application_id || s.name || String(s.id); groups.set(k, [...(groups.get(k) ?? []), s]); } for (const [key, a] of this.apps) if (!groups.has(key)) { a.node._gone = true; a.row.destroy(); this.apps.delete(key); }
         for (const [s, id] of this.heard) if (!inputs.includes(s)) { s.disconnect(id); this.heard.delete(s); } for (const s of inputs) if (!this.heard.has(s)) this.heard.set(s, s.connect('notify', () => this.style && this.update(this.style)));
         for (const [key, list] of groups) { const had = this.apps.get(key); if (had) had.streams = list; else this._app(key, list, max); }
     }
@@ -203,7 +204,7 @@ export class QuickTogglesPanel extends Custom {
         const conn = []; if (tiles.includes('wifi')) conn.push(wide('wifi', 'wifi', 'Wi-Fi', 'networks', networkRow)); if (tiles.includes('bluetooth')) conn.push(wide('bluetooth', 'bluetooth', 'Bluetooth', 'devices', deviceRow));
         if (tiles.includes('keepAwake')) conn.push(wide('keepAwake', 'cup.and.saucer', 'Keep Awake', 'awake', R([F('name', null, {fontSize: 12})], {native: {awake: true}, onClickField: 'name', style: {paddingVertical: 3, paddingHorizontal: 6, cornerRadius: 6, hoverBackground: '#80808030'}})));
         if (conn.length) this.block(card(ctx, conn));
-        const switches = tiles.filter(t => TILES[t]?.group === 'display'), shown = [...(tiles.includes('brightness') && Main.brightnessManager?.globalScale ? [R([S('sun.max'), {type: 'slider', title: 'Brightness', hideTitle: true, source: 'brightness', set: 'brightness'}])] : []), ...switches.map(t => ({type: 'toggle', title: TILES[t].title, source: t, set: t}))]; if (shown.length) this.block(card(ctx, shown));
+        const switches = tiles.filter(t => TILES[t]?.group === 'display'), shown = [...(tiles.includes('brightness') && brightness.ok ? [R([S('sun.max'), {type: 'slider', title: 'Brightness', hideTitle: true, source: 'brightness', set: 'brightness'}])] : []), ...switches.map(t => ({type: 'toggle', title: TILES[t].title, source: t, set: t}))]; if (shown.length) this.block(card(ctx, shown));
         const tools = tiles.filter(t => TILES[t]?.group === 'tools'); if (tools.length) { const rows = []; for (let i = 0; i < tools.length; i += 4) rows.push(R(tools.slice(i, i + 4).map(t => C([{...this._round(t, TILES[t].icon), alignment: 'center'}, T(TILES[t].title, 'secondary', {fontSize: 10}, {alignment: 'center'})], {style: {width: 62, spacing: 4}})), {alignment: 'leading'})); this.block(card(ctx, rows)); }
         this.block(R([link('gear', 'Settings', 'settings:'), {...R([S('power'), T('Power', null, null, {fitWidth: true})], {native: {expand: 'power'}, onClick: 'p'}), alignment: 'trailing'}]));
         const shape = {width: 34, height: 34, cornerRadius: 17, paddingHorizontal: 9, paddingVertical: 9, iconSize: 16, background: ctx.config.tokens?.track ?? '#80808040', hoverBackground: '#80808070'};
@@ -212,7 +213,7 @@ export class QuickTogglesPanel extends Custom {
     _round(key, icon) { const shape = {width: 34, height: 34, cornerRadius: 17, paddingHorizontal: 9, paddingVertical: 9, iconSize: 16}, tok = this.ctx.config.tokens ?? {}; const button = (on, st) => ({type: 'symbol', name: icon, native: {flip: key}, onClick: 'f', style: {...shape, ...st}, ...(on ? {showWhen: {value: key, above: 0.5}} : {hideWhen: {value: key, above: 0.5}})}); return R([button(true, {background: tok.accent ?? '#0a84ff', foreground: this.ctx.config.defaults?.accentText ?? '#ffffff'}), button(false, {background: tok.track ?? '#80808040'})], {fitWidth: true, style: {spacing: 0}}); }
     act(a) {
         const {app} = this.ctx, n = a.native;
-        if (a.set) { if (a.set === 'brightness') Main.brightnessManager.globalScale.value = a.value; else { TILES[a.set].set(a.value); this.update(this.style); } return true; }
+        if (a.set) { if (a.set === 'brightness') brightness.value = a.value; else { TILES[a.set].set(a.value); this.update(this.style); } return true; }
         if (!n) return false;
         if (n.expand) { this.open = this.open === n.expand ? null : n.expand; this.update(this.style); app.popups.place(); }
         else if (n.system) { this.ctx.close(); app.system(n.system); }
@@ -222,7 +223,7 @@ export class QuickTogglesPanel extends Custom {
         return true;
     }
     refresh() {
-        const {awake} = this.ctx.app, w = this.wifi.output, b = this.bt.output, f = {wifiOk: w?.fields.present === 'true' ? '1' : '', wifiText: w?.text ?? '', bluetoothOk: b?.fields.present === 'true' ? '1' : '', bluetoothText: b?.fields.summary ?? '', keepAwakeOk: '1', powerOpen: this.open === 'power' ? '1' : '', keepAwakeText: awake.text}, v = {wifi: w?.fields.power === 'on' ? 1 : 0, bluetooth: b?.fields.power === 'on' ? 1 : 0, keepAwake: awake.on ? 1 : 0, brightness: Main.brightnessManager?.globalScale?.value ?? 0};
+        const {awake} = this.ctx.app, w = this.wifi.output, b = this.bt.output, f = {wifiOk: w?.fields.present === 'true' ? '1' : '', wifiText: w?.text ?? '', bluetoothOk: b?.fields.present === 'true' ? '1' : '', bluetoothText: b?.fields.summary ?? '', keepAwakeOk: '1', powerOpen: this.open === 'power' ? '1' : '', keepAwakeText: awake.text}, v = {wifi: w?.fields.power === 'on' ? 1 : 0, bluetooth: b?.fields.power === 'on' ? 1 : 0, keepAwake: awake.on ? 1 : 0, brightness: brightness.value};
         for (const t of this.tiles) if (TILES[t]?.get) v[t] = TILES[t].get() ? 1 : 0;
         this.data = {fields: f, values: v, lists: {networks: this.open === 'wifi' ? w?.lists.networks ?? [] : [], devices: this.open === 'bluetooth' ? b?.lists.devices ?? [] : [], awake: this.open === 'keepAwake' ? [['15 minutes', 15], ['1 hour', 60], ['4 hours', 240], ['Until turned off', -1]].map(([name, m]) => ({name, minutes: String(m)})) : []}};
     }

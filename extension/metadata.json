@@ -3,9 +3,14 @@
   "name": "Shellrail",
   "description": "A native, configurable bar for GNOME with themes, widgets, popups, a command palette and a shelf. An independent implementation inspired by StableBar for macOS.",
   "shell-version": [
-    "50"
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
   ],
   "settings-schema": "org.gnome.shell.extensions.shellrail",
-  "version-name": "0.11.0",
+  "version-name": "0.12.0",
   "url": "https://github.com/nishadcptn/shellrail"
 }

@@ -7,6 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {accelerator, keyNames, sameKeys, shortcutOptions} from '../lib/shortcuts.js';
 import {Panel} from './focus.js';
+import {Box} from './compat.js';
 
 const A = Clutter.ActorAlign, MEDIA = 'org.gnome.settings-daemon.plugins.media-keys';
 /** Shortcuts people made in GNOME's settings. Those come up after the bar does, so they can't be found by trying. */
@@ -50,7 +51,7 @@ export class Shortcuts {
 class Sheet extends Panel {
     constructor(ctx) {
         super(ctx); const {app} = ctx, o = shortcutOptions(app.config), {hotkey} = app.config.commandPalette ?? {}; this.actor.add_child(this.label('Keyboard shortcuts', 'font-weight: bold; font-size: 15px;'));
-        const rows = [...(!o.on && hotkey && app.palette.enabled ? [{name: 'Search', chosen: hotkey}] : []), ...(o.on ? o.list : []).filter(x => x.chosen), {name: 'Quick settings', chosen: 'super+s'}, {name: 'Notifications', chosen: 'super+v'}], box = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 7px;'}); this.actor.add_child(box);
+        const rows = [...(!o.on && hotkey && app.palette.enabled ? [{name: 'Search', chosen: hotkey}] : []), ...(o.on ? o.list : []).filter(x => x.chosen), {name: 'Quick settings', chosen: 'super+s'}, {name: 'Notifications', chosen: 'super+v'}], box = new Box({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 7px;'}); this.actor.add_child(box);
         for (const r of rows) {
             const line = new St.BoxLayout({x_expand: true, style: 'spacing: 4px;'}), used = r.id && app.shortcuts.taken.has(r.id); line.add_child(this.label(r.name, '', {x_expand: true})); box.add_child(line);
             if (used) { line.add_child(this.label('Used by something else', 'font-size: 12px;', {opacity: 170})); continue; }

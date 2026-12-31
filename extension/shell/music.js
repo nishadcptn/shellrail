@@ -11,9 +11,10 @@ import {gicon, setCss} from './blocks.js';
 import {Canvas, Slider, paintRing, paintProgress} from './draw.js';
 import {Emitter, writeFile} from './store.js';
 import {readFile, run} from './providers.js';
+import {Box} from './compat.js';
 
 const A = Clutter.ActorAlign, V = Clutter.Orientation.VERTICAL, HEARD = 8;
-const box = (vertical, css_, more = {}) => { const b = new St.BoxLayout({...(vertical ? {orientation: V} : {}), ...more}); if (css_) b.set_style(css_); return b; };
+const box = (vertical, css_, more = {}) => { const b = new Box({...(vertical ? {orientation: V} : {}), ...more}); if (css_) b.set_style(css_); return b; };
 const label = (text, style, ap, more = {}) => { const l = new St.Label({text: text ?? '', y_align: A.CENTER, ...more}); l.clutter_text.ellipsize = Pango.EllipsizeMode.END; l.set_style(textCss(style, ap)); return l; };
 /** A cover picture, or a note while there is none. */
 function cover(app, src, size, radius, wrap = {}) {

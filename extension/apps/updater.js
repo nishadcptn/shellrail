@@ -39,7 +39,9 @@ export class Install {
             const got = await wait(this._p); GLib.source_remove(timer); timer = 0; if (this.cancelled) return false; if (!got) throw new Error('The download failed, so nothing was changed. Check your connection.');
             const [, bytes] = GLib.file_get_contents(file); if (GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, new GLib.Bytes(bytes)) !== r.sha256) throw new Error('The download was damaged, so nothing was changed.');
             progress(1); this.installing = true; if (!await wait(start(['gnome-extensions', 'install', '--force', file], Gio.SubprocessFlags.STDERR_SILENCE)) || installedVersion(path) !== r.version) throw new Error('GNOME couldn’t install the update.');
-            await wait(start(['chmod', '+x', `${path}/bin/shellrail`], Gio.SubprocessFlags.STDERR_SILENCE)); return true;
+            await wait(start(['chmod', '+x', `${path}/bin/shellrail`], Gio.SubprocessFlags.STDERR_SILENCE));
+            // the bar watches this file too: installing replaces the folder it watched, and it could miss that
+            try { saveState({installed: r.version}); } catch { /* it finds out within the hour */ } return true;
         } finally { if (timer) GLib.source_remove(timer); try { f.delete(null); } catch { /* never written */ } GLib.rmdir(tmp); }
     }
 }

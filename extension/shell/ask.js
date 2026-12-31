@@ -10,6 +10,7 @@ import {textCss, css, parseColor, luminance} from '../lib/style.js';
 import {gicon, setCss} from './blocks.js';
 import {Emitter, writeFile} from './store.js';
 import {readFile} from './providers.js';
+import {Box} from './compat.js';
 
 const A = Clutter.ActorAlign, V = Clutter.Orientation.VERTICAL, LIMIT = 180;
 /** A program on the PATH, or where Claude and Codex are usually installed. */
@@ -50,9 +51,9 @@ export class Ask extends Emitter {
 export class AskBox {
     /** `on`: {close, grow, back}. */
     constructor(app, on, {question = null, send = false} = {}) {
-        this.app = app; this.ask = app.ask; this.on = on; this.ask.look(); this.actor = new St.BoxLayout({orientation: V, x_expand: true}); this.top = new St.BoxLayout({x_expand: true}); this.icon = new St.Icon({icon_size: 18, y_align: A.CENTER}); this.entry = new St.Entry({can_focus: true, x_expand: true, y_align: A.CENTER}); this.top.add_child(this.icon); this.top.add_child(this.entry); this.actor.add_child(this.top);
+        this.app = app; this.ask = app.ask; this.on = on; this.ask.look(); this.actor = new Box({orientation: V, x_expand: true}); this.top = new St.BoxLayout({x_expand: true}); this.icon = new St.Icon({icon_size: 18, y_align: A.CENTER}); this.entry = new St.Entry({can_focus: true, x_expand: true, y_align: A.CENTER}); this.top.add_child(this.icon); this.top.add_child(this.entry); this.actor.add_child(this.top);
         this.chips = new St.BoxLayout({x_expand: true}); this.actor.add_child(this.chips); this.hint = new St.Label({x_expand: true, x_align: A.END, y_align: A.CENTER});
-        this.talk = new St.BoxLayout({orientation: V, x_expand: true}); this.scroll = new St.ScrollView({child: this.talk, hscrollbar_policy: St.PolicyType.NEVER, x_expand: true}); this.actor.add_child(this.scroll); this.buttons = new St.BoxLayout({x_expand: true}); this.actor.add_child(this.buttons);
+        this.talk = new Box({orientation: V, x_expand: true}); this.scroll = new St.ScrollView({child: this.talk, hscrollbar_policy: St.PolicyType.NEVER, x_expand: true}); this.actor.add_child(this.scroll); this.buttons = new St.BoxLayout({x_expand: true}); this.actor.add_child(this.buttons);
         const text = this.entry.clutter_text; text.connect('activate', () => this.go()); text.connect('key-press-event', (_a, e) => this._key(e)); text.connect('text-changed', () => this._hint());
         const last = this.ask.turns.at(-1); this.entry.text = question ?? last?.q ?? ''; if (question === null && last) text.set_selection(0, -1); this._off = this.ask.listen(() => this._soon()); this.sendNow = send;
     }
@@ -82,7 +83,7 @@ export class AskBox {
     _answers() {
         const {ask, talk} = this, turns = ask.turns, s = {...this.style, fontSize: 14}; this.scroll.visible = turns.length > 0; setCss(this.scroll, 'max-height: 380px;'); setCss(talk, 'spacing: 10px;'); while (talk.get_n_children() > turns.length) talk.get_last_child().destroy();
         turns.forEach((t, n) => {
-            let card = talk.get_child_at_index(n); if (card && card._turn !== t) { card.destroy(); card = null; } if (!card) { card = new St.BoxLayout({orientation: V, x_expand: true}); card._turn = t; talk.insert_child_at_index(card, n); if (n) this._down = card; } const key = `${t.a.length}|${t.error}|${turns.length > 1}|${ask.busy}`; if (card._key === key) return; card._key = key; setCss(card, 'spacing: 9px; padding: 12px 14px; border-radius: 13px; background-color: rgba(128,128,128,0.17);');
+            let card = talk.get_child_at_index(n); if (card && card._turn !== t) { card.destroy(); card = null; } if (!card) { card = new Box({orientation: V, x_expand: true}); card._turn = t; talk.insert_child_at_index(card, n); if (n) this._down = card; } const key = `${t.a.length}|${t.error}|${turns.length > 1}|${ask.busy}`; if (card._key === key) return; card._key = key; setCss(card, 'spacing: 9px; padding: 12px 14px; border-radius: 13px; background-color: rgba(128,128,128,0.17);');
             const parts = [...(turns.length > 1 ? [{type: 'q', text: t.q}] : []), ...answerBlocks(t.a), ...(t.error ? [{type: 'error', text: t.error}] : [])]; if (ask.busy && t === turns.at(-1) && !t.a) parts.push({type: 'wait'}); while (card.get_n_children() > parts.length) card.get_last_child().destroy();
             parts.forEach((p, i) => { if (p.type === 'wait') { const at = card.get_child_at_index(i); if (at?._kind === 'wait') return; at?.destroy(); const row = new St.BoxLayout(), spin = new Spinner(16); row._kind = 'wait'; row.set_style('spacing: 9px;'); row.add_child(spin); row.add_child(new St.Label({text: `${ask.name(t.engine)} is thinking…`, y_align: A.CENTER})); card.add_child(row); spin.play(); return; }
                 const l = this._label(card, i, p.type), x = l._text; if (p.type === 'text') { x.clutter_text.set_markup(p.markup); if (!x.text) x.text = t.a; } else x.text = p.text; if (p.type === 'code') { setCss(l, `spacing: 8px; padding: 8px 10px; border-radius: 8px; background-color: ${this.ap === 'light' ? '#2b2b30' : 'rgba(0,0,0,0.32)'}; color: #f2f2f2;`); setCss(x, 'font-family: monospace; font-size: 13px; color: #f2f2f2;'); } else setCss(l, `${textCss(p.type === 'q' ? {...s, fontWeight: 'bold'} : s, this.ap)};`); });

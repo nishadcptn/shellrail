@@ -343,3 +343,5 @@ export function groupFor(widget, groups, allWidgetIds = []) {
 
 /** GNOME's accent colors by name. Ubuntu's orange is its own. */
 export const ACCENTS = ubuntu => ({blue: '#3584e4', teal: '#2190a4', green: '#3a944a', yellow: '#c88800', orange: ubuntu ? '#e95420' : '#ed5b00', red: '#e62d42', pink: '#d56199', purple: '#9141ac', slate: '#6f8396'});
+/** Ubuntu's accent before GNOME had one: it was in the theme's name, such as Yaru-blue-dark. */
+export const yaruAccent = theme => { const m = /^Yaru(?:-([a-z]+))?/.exec(theme ?? ''); return m ? {bark: '#787859', sage: '#657b69', olive: '#4b8501', viridian: '#03875b', prussiangreen: '#308280', blue: '#0073e5', purple: '#7764d8', magenta: '#b34cb3', red: '#da3450'}[m[1]] ?? '#e95420' : null; };

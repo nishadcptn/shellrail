@@ -26,7 +26,7 @@ if [ -n "${SOUND:-}" ]; then
   echo 'wireplumber.profiles = { main = { hardware.audio = disabled hardware.bluetooth = disabled hardware.video-capture = disabled } }' > "$BOX/config/wireplumber/wireplumber.conf.d/none.conf"
 fi
 timeout -k 3 "${LIMIT:-50}" dbus-run-session -- bash -c '
-  gsettings set org.gnome.desktop.interface color-scheme "${SCHEME:-prefer-dark}"; gsettings set org.gnome.shell enabled-extensions "[\"shellrail@nishadcptn.github.io\"]"; gsettings set org.gnome.shell welcome-dialog-last-shown-version 99
+  gsettings set org.gnome.desktop.interface color-scheme "${SCHEME:-prefer-dark}"; gsettings set org.gnome.shell enabled-extensions "[\"shellrail@nishadcptn.github.io\"]"; gsettings set org.gnome.shell welcome-dialog-last-shown-version 99; gsettings set org.gnome.mutter center-new-windows true; gsettings set org.gnome.shell disable-extension-version-validation "${ANYVERSION:-false}"
   gsettings set org.gnome.desktop.background picture-uri-dark "${WALL:-file:///usr/share/backgrounds/warty-final-ubuntu.png}"; [ -n "${ACCENT:-}" ] && gsettings set org.gnome.desktop.interface accent-color "$ACCENT"; [ -n "${ICONS:-}" ] && gsettings set org.gnome.desktop.interface icon-theme "$ICONS"
   [ -z "${SOUND:-}" ] || { pipewire & sleep .5; wireplumber & pipewire-pulse & sleep 1; } >"$OUT/sound.log" 2>&1
   gnome-shell --headless --unsafe-mode --no-x11 --virtual-monitor "${SIZE:-1600x900}" ${SIZE2:+--virtual-monitor "$SIZE2"} >"$OUT/shell.log" 2>&1 & pid=$!

@@ -6,9 +6,9 @@ state() { python3 -I -c "import json;s=json.load(open('$XDG_STATE_HOME/shellrail
 see() { sh_eval "const u=$APP.updates; JSON.stringify({release:u.release?.version,pending:u.pending,dot:u.dot,button:u.button,shown:$APP.bars[0].views.filter(v=>v.widget.type==='update'&&v.actor.visible).length})"; }
 disk() { python3 -I -c "import json;print(json.load(open('$T/metadata.json'))['version-name'])"; }
 list() { python3 -I - "$@" <<PY
-import json,hashlib,sys
+import json,hashlib,sys; G='$(gnome-shell --version | grep -o "[0-9]*" | head -1)'
 z=open('$W/new.zip','rb').read(); ok=hashlib.sha256(z).hexdigest(); r=lambda v,g,s: dict(version=v,gnome=[g],sha256=s,size=len(z),url='http://127.0.0.1:$P/new.zip',notes=['Update from the bar, without the terminal','Two new widgets in the store','Fixes for more than one screen'])
-json.dump({'releases':{'good':[r('9.9.0','50',ok)],'bad':[r('9.9.0','50','0'*64)],'old':[r('1.0.0','51',ok)],'none':[]}[sys.argv[1]]},open('$W/version.json','w'))
+json.dump({'releases':{'good':[r('9.9.0',G,ok)],'bad':[r('9.9.0',G,'0'*64)],'old':[r('1.0.0','99',ok)],'none':[]}[sys.argv[1]]},open('$W/version.json','w'))
 PY
 }
 cp -r $T/. $W/x; sed -i 's/"version-name": "[^"]*"/"version-name": "9.9.0"/' $W/x/metadata.json; (cd $W/x && zip -qr ../new.zip .)

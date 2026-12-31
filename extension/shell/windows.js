@@ -10,6 +10,7 @@ import {parseProfiles, matchWindows} from '../lib/dock.js';
 import {textCss, parseColor, css, inherited} from '../lib/style.js';
 import {appName, symbolIcon} from './blocks.js';
 import {scaleFactor} from './draw.js';
+import {Box} from './compat.js';
 
 const A = Clutter.ActorAlign, V = Clutter.Orientation.VERTICAL, WAIT = 15000;
 const CHROME = new Set(['google-chrome.desktop', 'com.google.Chrome.desktop']);
@@ -70,7 +71,7 @@ class WindowsPanel {
     _go(run) { this.ctx.close(); run(); }
     _show(w) { this.asking = w; this._queue(); }
     _tile(w) {
-        const {ctx, style} = this, ap = ctx.appearance, s = scaleFactor(), current = w === global.display.focus_window, ac = css(parseColor(style.accent, ap) ?? {r: 10, g: 132, b: 255, a: 1}), box = new St.BoxLayout({orientation: V, style: 'spacing: 8px;'}), tile = new St.Button({child: box, can_focus: true, track_hover: true, accessible_name: w.title ?? '', button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE});
+        const {ctx, style} = this, ap = ctx.appearance, s = scaleFactor(), current = w === global.display.focus_window, ac = css(parseColor(style.accent, ap) ?? {r: 10, g: 132, b: 255, a: 1}), box = new Box({orientation: V, style: 'spacing: 8px;'}), tile = new St.Button({child: box, can_focus: true, track_hover: true, accessible_name: w.title ?? '', button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO | St.ButtonMask.THREE});
         const view = new St.Widget({layout_manager: new Clutter.BinLayout(), clip_to_allocation: true, style: `width: ${W}px; height: ${H}px; border-radius: 9px; background-color: rgba(128,128,128,0.22);`}), frame = new St.Widget({layout_manager: new Clutter.BinLayout()}); frame.add_child(view); this._picture(view, w, W * s, H * s);
         const ring = new St.Widget({x_expand: true, y_expand: true}); frame.add_child(ring); const close = new St.Button({child: symbolIcon('xmark', 11), can_focus: true, track_hover: true, accessible_name: 'Close', x_align: A.END, y_align: A.START, x_expand: true, y_expand: true}); frame.add_child(close);
         const paint = () => { const over = tile.hover || close.hover || tile.has_key_focus() || close.has_key_focus(); ring.set_style(`border-radius: 9px; border: 3px solid ${current ? ac : over ? 'rgba(160,160,160,0.7)' : 'transparent'};`); close.opacity = tile.hover || close.hover || close.has_key_focus() || current ? 255 : 0; close.set_style(`margin: 6px; padding: 5px; border-radius: 11px; color: #ffffff; background-color: ${close.hover ? '#d93a3a' : 'rgba(28,28,30,0.86)'};`); }; paint(); for (const b of [tile, close]) { b.connect('notify::hover', paint); b.connect('key-focus-in', paint); b.connect('key-focus-out', paint); }
@@ -87,7 +88,7 @@ class WindowsPanel {
     }
     /** Choose the profile of a window that was opened inside Chrome. */
     _ask(w) {
-        const {ctx, style} = this, ap = ctx.appearance, text = (t, more) => new St.Label({text: t, y_align: A.CENTER, style: `${textCss({...inherited(style), fontSize: 13, ...more}, ap)};`}), box = new St.BoxLayout({orientation: V, x_expand: true, style: `spacing: 4px; min-width: ${W + 40}px;`}), head = text('Which profile is this window?', {fontWeight: 'bold'}); head.clutter_text.line_wrap = true; box.add_child(head);
+        const {ctx, style} = this, ap = ctx.appearance, text = (t, more) => new St.Label({text: t, y_align: A.CENTER, style: `${textCss({...inherited(style), fontSize: 13, ...more}, ap)};`}), box = new Box({orientation: V, x_expand: true, style: `spacing: 4px; min-width: ${W + 40}px;`}), head = text('Which profile is this window?', {fontWeight: 'bold'}); head.clutter_text.line_wrap = true; box.add_child(head);
         for (const p of ctx.app.chrome.list) { const row = new St.BoxLayout({style: 'spacing: 10px;', x_expand: true}); row.add_child(avatar(p, 20)); row.add_child(text(p.name)); const b = new St.Button({child: row, can_focus: true, track_hover: true, x_expand: true, x_align: A.FILL, accessible_name: p.name}), paint = () => b.set_style(`padding: 7px 8px; border-radius: 9px; background-color: ${b.hover || b.has_key_focus() ? 'rgba(128,128,128,0.3)' : 'transparent'};`); row.x_align = A.START; paint(); for (const e of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(e, paint); b.connect('clicked', () => { this.asking = null; ctx.app.chrome.set(w, p); this._queue(); }); box.add_child(b); }
         this.actor.layout_manager.attach(box, 0, 0, 1, 1);
     }

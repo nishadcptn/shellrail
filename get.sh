@@ -45,7 +45,7 @@ uninstall() {
 install() {
     need gnome-shell gnome-shell; need gsettings libglib2.0-bin; need curl curl; need sha256sum coreutils; need gnome-extensions gnome-shell
     version=$(gnome-shell --version 2>/dev/null | sed 's/[^0-9]*\([0-9]*\).*/\1/')
-    [ "$version" = 50 ] || fail "this version needs GNOME 50, and you have GNOME ${version:-(unknown)}. Nothing was changed."
+    case "$version" in 4[6-9]|5[01]) ;; *) fail "this version needs GNOME 46 to 51, and you have GNOME ${version:-(unknown)}. Nothing was changed." ;; esac
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; trap 'exit 1' INT TERM
     echo "Downloading Shellrail…"
     curl -fsSL --retry 2 -o "$tmp/shellrail.zip" "$base/shellrail.zip" || fail "the download failed. Check your connection and try again."

@@ -42,6 +42,6 @@ class Window {
     }
 }
 const app = new Adw.Application({application_id: 'io.github.nishadcptn.Shellrail.Welcome', flags: Gio.ApplicationFlags.FLAGS_NONE}); let main = null;
-app.connect('startup', () => { const p = new Gtk.CssProvider(); p.load_from_string('.choice:checked { background: var(--card-bg-color); color: inherit; box-shadow: 0 0 0 3px var(--accent-bg-color); }'); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION); });
+app.connect('startup', () => { const p = new Gtk.CssProvider(); p.load_from_string('.choice:checked { background: @card_bg_color; color: inherit; box-shadow: 0 0 0 3px @accent_bg_color; }'); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION); });
 app.connect('activate', () => { if (!main) { main = new Window(app, ARGV[0] ?? ''); main.win.connect('destroy', () => { main = null; }); } main.win.present(); });
 app.run([]);

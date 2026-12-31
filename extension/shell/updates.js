@@ -5,12 +5,13 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import {available, due, hidden, updateOptions, WEEK} from '../lib/updates.js';
 import {canUpdate, check, installedVersion, readState, saveState, statePath} from '../apps/updater.js';
 import {Emitter} from './store.js';
+import {watch} from '../watch.js';
 
 export class Updates extends Emitter {
     constructor(app) {
         super(); this.app = app; this.path = app.extension.path; this.running = app.extension.metadata['version-name'] ?? '0.0.0'; this.gnome = Config.PACKAGE_VERSION.split('.')[0]; this._timers = new Set();
         const s = readState(); if (s.running !== this.running || s.gnome !== this.gnome) try { saveState({running: this.running, gnome: this.gnome}); } catch (e) { console.warn(`[shellrail] update.json: ${e.message}`); }
-        this._watch = [statePath(), `${this.path}/metadata.json`].map(p => { const m = Gio.File.new_for_path(p).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null); m.connect('changed', () => this._soon()); return m; }); this._read();
+        this._watch = [statePath(), `${this.path}/metadata.json`].map(p => { return watch(p, () => this._soon()); }); this._read();
         // Not while the desktop is still starting, then every hour to see whether a day has passed.
         this._after(60, () => this._hour());
     }

@@ -8,12 +8,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {resolveStyle, boxCss, textCss, padding, parseGradient, parseColor, luminance, css} from '../lib/style.js';
 import {createNode, setCss, symbolIcon} from './blocks.js';
 import {Canvas, paintGradient, scaleFactor} from './draw.js';
+import {Box} from './compat.js';
 
 /** A box with any background the styles allow; children go in `content`. */
 export class Panel {
     constructor(params = {}) {
         this.actor = new St.Widget({layout_manager: new Clutter.BinLayout(), ...params});
-        this.content = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_expand: true}); this.actor.add_child(this.content);
+        this.content = new Box({orientation: Clutter.Orientation.VERTICAL, x_expand: true, y_expand: true}); this.actor.add_child(this.content);
     }
     restyle(style, appearance, options = {}) {
         const g = parseGradient(style.background, appearance), shadow = !!parseColor(style.shadowColor, appearance)?.a,
@@ -41,7 +42,8 @@ export class Popup {
         this.ctx = {app, config, appearance: spec.appearance ?? app.systemAppearance, inPopup: true, popupSpacing: this.style.spacing, widget: w, output: () => view.output(), states: () => [], close: () => { if (!this.pinned) app.popups.close(); }, openView: n => this.push(n),
             perform: a => { if (a.view) { this.push(a.view); return; } app.perform(a, view); if (a.control ? spec.dismissOnControl : spec.dismissOnAction ?? !!(a.command || a.open)) this.ctx.close(); }};
         const s = this.style, p = padding(s); this.canPin = !hover && !spec.flush && spec.pin !== false && spec.layout?.type !== 'menu' && config.gnome?.pins !== false; if (this.canPin) p.top = Math.max(p.top, 8) + 14; this.panel.restyle({...s, width: null, height: null}, this.ctx.appearance); if (spec.flush) { const r = s.cornerRadius; setCss(this.actor, `${this.actor.get_style()} border-radius: ${view.bar.bottom ? `${r}px ${r}px 0 0` : `0 0 ${r}px ${r}px`};`); }
-        this.scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true}); this.body = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true}); this.scroll.set_child(this.body); this.panel.content.add_child(this.scroll);
+        this.scroll = new St.ScrollView({hscrollbar_policy: St.PolicyType.NEVER, x_expand: true, y_expand: true}); this.body = new Box({orientation: Clutter.Orientation.VERTICAL, x_expand: true}); // the padding is inside: GNOME 46 ignores clicks at the end of a scrolled box that has its own
+        const page = new Box({orientation: Clutter.Orientation.VERTICAL, x_expand: true}); page.add_child(this.body); this.scroll.set_child(page); this.panel.content.add_child(this.scroll);
         this.bodyCss = `padding: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px; width: ${s.width - p.left - p.right}px; ${textCss(s, this.ctx.appearance)};`;
         this._show(spec.layout, null);
         this._off = view.listen(() => this.update()); if (this.canPin) this._pinButton();

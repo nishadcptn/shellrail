@@ -10,6 +10,7 @@ import {css, parseColor, textCss} from '../lib/style.js';
 import {gicon, setCss} from './blocks.js';
 import {Panel} from './focus.js';
 import {Emitter, writeFile} from './store.js';
+import {Box} from './compat.js';
 
 const A = Clutter.ActorAlign, RED = '#c22b3b';
 const KINDS = {mic: {on: ['bundled:mic', 'Mute'], off: ['bundled:micoff', 'Unmute']}, cam: {on: ['bundled:cam', 'Stop video'], off: ['bundled:camoff', 'Start video']}, hand: {on: ['bundled:hand', 'Lower hand'], off: ['bundled:hand', 'Raise hand']}, leave: {on: ['bundled:hangup', 'Leave']}};
@@ -62,7 +63,7 @@ class MeetPanel extends Panel {
         this.keys = Object.keys(KINDS).map(k => this._key(k)); this.row(...this.keys.map(x => x.b)); this.actor.add_child(this.button('Open the meeting', () => { this.desk.press('show'); ctx.close(); })); this._sync(); this._offs = [this.desk.listen(() => this._sync()), ctx.app.onClock(() => this._sync())];
     }
     _key(kind) {
-        const icon = new St.Icon({icon_size: 21, x_align: A.CENTER}), name = new St.Label({x_align: A.CENTER}), col = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 6px;'}), b = new St.Button({child: col, can_focus: true, track_hover: true, x_expand: true}); col.add_child(icon); col.add_child(name);
+        const icon = new St.Icon({icon_size: 21, x_align: A.CENTER}), name = new St.Label({x_align: A.CENTER}), col = new Box({orientation: Clutter.Orientation.VERTICAL, x_expand: true, style: 'spacing: 6px;'}), b = new St.Button({child: col, can_focus: true, track_hover: true, x_expand: true}); col.add_child(icon); col.add_child(name);
         const paint = () => { const m = this.meeting; if (!m || !this.c) return; b.visible = shown(m).includes(kind); if (!b.visible) return; const l = look(kind, m), {c} = this, hot = b.hover || b.has_key_focus(); icon.gicon = gicon(l.icon); name.text = b.accessible_name = l.name; b.set_style(`padding: 11px 2px 9px; border-radius: 12px; border: 2px solid ${b.has_key_focus() ? c.fg : 'transparent'}; background-color: ${l.lit ? c.accent : l.red ? RED : hot ? c.over : c.card}; color: ${l.lit ? c.on : l.red ? '#ffffff' : c.fg};`); name.set_style('font-size: 12px; font-weight: bold;'); b.opacity = hot && (l.lit || l.red) ? 225 : 255; };
         for (const s of ['notify::hover', 'key-focus-in', 'key-focus-out']) b.connect(s, paint); b.connect('clicked', () => this.desk.press(kind)); this.paint.push(paint); return {b, paint};
     }

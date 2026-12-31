@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import {available, updateOptions, WEEK} from '../lib/updates.js';
+import {spinner} from './widgets.js';
 import {Install, canUpdate, check, installedVersion, logOut, readState, saveState} from './updater.js';
 
 const HERE = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0])), V = Gtk.Orientation.VERTICAL, H = Gtk.Orientation.HORIZONTAL;
@@ -43,7 +44,7 @@ class Window {
     done(version) { this.show('Log out to finish', [label(`Shellrail ${version} is installed and starts the next time you log in. Save your work before you log out.`)], ['Not now', () => this.close()], ['Log out…', () => logOut().then(() => this.close(), () => this.body.append(label('GNOME didn’t answer. Log out from the system menu instead.', ['error']))), true]); }
     blocked(s, have) { const {version, gnome} = s.blocked, r = available(s, have), need = Math.min(...gnome.map(Number)), now = Number(s.gnome); this.show(need > now ? `Shellrail ${version} needs GNOME ${need}` : `Shellrail ${version} isn’t for your GNOME`, [label(`You have GNOME ${s.gnome}, so ${r?.version ?? have} is the newest version for you.`)], ['Close', () => this.close()], ...(r ? [[`See ${r.version}`, () => this.news(r, have), true]] : [])); }
     async look() {
-        this.show('Looking for a new version…', [new Adw.Spinner({height_request: 32})], ['Close', () => this.close()]); const have = installedVersion(HERE);
+        this.show('Looking for a new version…', [spinner(32)], ['Close', () => this.close()]); const have = installedVersion(HERE);
         try { const s = await check(this.options.url, readState().gnome ?? '50'), r = available(s, have); if (r) this.news(r, have); else if (s.blocked) this.blocked(s, have); else this.show('You have the newest version', [label(`Shellrail ${have}`, ['dim-label'])], ['Close', () => this.close()]); }
         catch (e) { this.show('Couldn’t check', [label(e.message)], ['Close', () => this.close()], ['Try again', () => this.look(), true]); }
     }

@@ -8,7 +8,7 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 
 > **Shellrail was called Capsule Bar until version 0.4.0.** The install line below replaces it and keeps your settings.
 
-> **Early version.** Tested on Ubuntu 26.04 with GNOME 50 on Wayland. Expect rough edges, and please report them.
+> **Early version.** Made on Ubuntu 26.04. On other versions of Ubuntu it's been tested in containers, not yet on real computers. Expect rough edges, and please report them.
 
 ## Features
 
@@ -45,7 +45,7 @@ A customizable top bar and dock for GNOME Shell, with looks, widgets, popups and
 
 ## Install
 
-You need GNOME 50. Run this, then log out and back in:
+You need GNOME 46 to 51, which Ubuntu 24.04 to 26.10 have. To see yours, run `gnome-shell --version`. Run this, then log out and back in:
 
     curl -fsSL https://shellrail.space/get.sh | sh
 
@@ -116,6 +116,11 @@ Change them or turn them off in **Bar Settings → Behavior → Keyboard shortcu
     tests/headless.sh /tmp/out tests/lifecycle.sh tests/all-widgets.json
 
 The second command runs a driver in a private, invisible GNOME session that doesn't touch yours. The other drivers are in `tests/`. `tools/package.sh` builds the release files and fills in `docs/version.json`, which installed copies read to find updates: add the new version and its notes there first, and publish the GitHub release before pushing that file. `tests/install.sh` tests installing them.
+
+To try another version of Ubuntu with its own GNOME, build its image once and run the drivers in Docker:
+
+    docker build --build-arg V=24.04 -t shellrail-test:24.04 tests/ubuntu
+    tests/versions.sh 24.04 /tmp/out
 
 Store items live in `extension/store`: a `package.json`, and either a `config.json` or icons. `node tools/store-index.mjs extension/store --check` applies the store’s rules, and `tools/icon-packs.py` draws the icon packs. The online store is [shellrail-store](https://github.com/nishadcptn/shellrail-store).
 

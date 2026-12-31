@@ -9,6 +9,7 @@ import {resolveStyle, boxCss, textCss, inherited, parseColor, blockVisible, cont
 import {iconName} from '../lib/icons.js';
 import {fold} from '../lib/fuzzy.js';
 import {Canvas, Slider, makeSwitch, paintGraph, paintProgress, paintRing, paintBattery, paintHalo} from './draw.js';
+import {Box} from './compat.js';
 
 const V = Clutter.Orientation.VERTICAL, H = Clutter.Orientation.HORIZONTAL, A = Clutter.ActorAlign;
 const ALIGN = {leading: A.START, center: A.CENTER, trailing: A.END};
@@ -95,7 +96,7 @@ export class Node {
 
     // Containers
     _container(orientation) {
-        const box = new St.BoxLayout({orientation, y_align: orientation === H ? A.CENTER : A.FILL, x_expand: this.ctx.inPopup && !this.block.fitWidth});
+        const box = new Box({orientation, y_align: orientation === H ? A.CENTER : A.FILL, x_expand: this.ctx.inPopup && !this.block.fitWidth});
         for (const c of this.block.children ?? []) { const n = new Node(this.ctx, c, this.row); this.children.push(n); if (this.ctx.inPopup && orientation === V && c.alignment === undefined) n.actor.x_expand = true; box.add_child(n.actor); }
         return box;
     }
@@ -170,7 +171,7 @@ export class Node {
     }
     equalizerUpdate() { const h = this.block.height ?? 12; this._on = !this.block.source || this.value(this.block.source) > 0; setCss(this.actor, `width: ${h}px; height: ${h}px;`); this.actor.queue_repaint(); this._tick(); }
     _networkRates() {
-        const box = new St.BoxLayout({orientation: V, y_align: A.CENTER});
+        const box = new Box({orientation: V, y_align: A.CENTER});
         this._r = [['↑', 'upload', 'upIdle'], ['↓', 'download', 'downIdle']].map(([arrow, key, idle]) => { const row = new St.BoxLayout({x_expand: true}), a = new St.Label({text: arrow}), v = new St.Label({x_expand: true, x_align: A.END}), u = new St.Label(); [a, v, u].forEach(x => row.add_child(x)); box.add_child(row); return {row, a, v, u, key, idle}; }); return box;
     }
     networkRatesUpdate(style) {
@@ -179,14 +180,14 @@ export class Node {
     }
 
     // Lists and controls
-    _list() { const horizontal = this.block.orientation === 'horizontal'; this._box_ = new St.BoxLayout({orientation: horizontal ? H : V, x_expand: this.ctx.inPopup}); if (!this.block.maxHeight) return this._box_; const s = new St.ScrollView({child: this._box_, hscrollbar_policy: St.PolicyType.NEVER, x_expand: true}); s.set_style(`max-height: ${this.block.maxHeight}px;`); return s; }
+    _list() { const horizontal = this.block.orientation === 'horizontal'; this._box_ = new Box({orientation: horizontal ? H : V, x_expand: this.ctx.inPopup}); if (!this.block.maxHeight) return this._box_; const s = new St.ScrollView({child: this._box_, hscrollbar_policy: St.PolicyType.NEVER, x_expand: true}); s.set_style(`max-height: ${this.block.maxHeight}px;`); return s; }
     listUpdate(style, own, out, rows = out.lists?.[this.block.source] ?? []) {
         setCss(this._box_, `spacing: ${own.spacing ?? 6}px;`);
         while (this.children.length > rows.length) this.children.pop().actor.destroy();
         rows.forEach((row, i) => { let n = this.children[i]; if (!n) { n = new Node(this.ctx, this.block.row, row); this.children.push(n); this._box_.add_child(n.actor); } n.setRow(row); n.update(style); });
     }
     setRow(row) { this.row = row; if (this.block.type !== 'list') this.children.forEach(c => c.setRow(row)); }
-    _search() { const box = new St.BoxLayout({orientation: V, x_expand: true, style: 'spacing: 8px;'}); this._entry = new St.Entry({hint_text: this.block.placeholder ?? this.block.title ?? 'Search', can_focus: true, x_expand: true}); this._entry.clutter_text.connect('text-changed', () => this._parent && this.update(this._parent)); box.add_child(this._entry); box.add_child(this._list()); return box; }
+    _search() { const box = new Box({orientation: V, x_expand: true, style: 'spacing: 8px;'}); this._entry = new St.Entry({hint_text: this.block.placeholder ?? this.block.title ?? 'Search', can_focus: true, x_expand: true}); this._entry.clutter_text.connect('text-changed', () => this._parent && this.update(this._parent)); box.add_child(this._entry); box.add_child(this._list()); return box; }
     searchUpdate(style, own, out) { this._entryCss(style, own); const q = fold(this._entry.text), keys = this.block.searchFields, all = out.lists?.[this.block.source] ?? []; this.listUpdate(style, {}, out, q ? all.filter(r => (keys ? keys.map(k => r[k]) : Object.values(r)).some(v => fold(String(v ?? '')).includes(q))) : all); }
     _entryCss(style, own) { setCss(this._entry, `${textCss(style, this.ctx.appearance)}; caret-color: ${css(this.color(style, 'accent'))}; ${boxCss({background: this.ctx.config.tokens?.track, cornerRadius: 8, paddingHorizontal: 10, paddingVertical: 6, ...own}, this.ctx.appearance)}`); }
     _input() { this._entry = new St.Entry({hint_text: this.block.placeholder ?? this.block.title ?? '', can_focus: true, x_expand: true}); this._entry.clutter_text.connect('activate', () => { const v = this._entry.text; if (!v) return; this._entry.text = ''; this.ctx.perform({command: this.block.onSubmit, control: true, env: {VALUE: v, SENDER: 'control.changed'}}); }); if (this.block.autofocus) this.ctx.focus = this._entry; return this._entry; }
@@ -202,7 +203,7 @@ export class Node {
     segmentedUpdate(style, own) { const cur = this.field(this.block.source), track = this._track(own); setCss(this.actor, `background-color: ${css(track)}; border-radius: 8px; padding: 2px;`); for (const [o, b] of this._o) { const on = o.value === cur; setCss(b, `${textCss(on ? {...style, foreground: style.accentText ?? '#ffffff'} : style, this.ctx.appearance)}; padding: 4px 8px; border-radius: 6px; background-color: ${on ? css(this.color(style, 'accent')) : 'transparent'};`); } }
     _chooser() { this._cb = new St.Button({x_expand: false, x_align: A.START, can_focus: true}); this._cb.connect('clicked', () => { const o = this.ctx.output(), group = this.field(this.block.source), opts = (o.lists?.[this.block.optionsSource] ?? []).filter(x => x.group === group), groups = o.lists?.[this.block.groupsSource] ?? []; this.ctx.app.choose(this._cb, [...groups.map(g => ({title: g.title, checked: g.value === group, run: () => this.ctx.perform({command: this.block.onChange, control: true, env: {VALUE: g.value, GROUP: g.value, SENDER: 'control.changed'}})})), null, ...opts.map(x => ({title: x.title, checked: x.value === this.field('option'), run: () => this.ctx.perform({command: this.block.onChange, control: true, env: {VALUE: x.value, GROUP: group, OPTION: x.value, SENDER: 'control.changed'}})}))]); }); return this._cb; }
     chooserUpdate(style, own, out) { const cur = this.field(this.block.source), g = (out.lists?.[this.block.groupsSource] ?? []).find(x => x.value === cur); this._cb.label = `${g?.title ?? this.block.title}  ▾`; setCss(this._cb, `${textCss(style, this.ctx.appearance)}; ${boxCss({background: this.ctx.config.tokens?.track, cornerRadius: 12, paddingHorizontal: 12, paddingVertical: 5, ...own}, this.ctx.appearance)}`); }
-    _menu() { this._box_ = new St.BoxLayout({orientation: V, x_expand: true}); return this._box_; }
+    _menu() { this._box_ = new Box({orientation: V, x_expand: true}); return this._box_; }
     menuUpdate(style, _own, out) {
         const items = out.menu ?? this.ctx.widget?.menu ?? [], sig = JSON.stringify(items); if (this._sig === sig) return; this._sig = sig; this._box_.destroy_all_children(); this.children = [];
         for (const it of items) { const n = new Node(this.ctx, {type: 'row', onClick: it.onClick, style: {paddingHorizontal: 8, paddingVertical: 5, cornerRadius: 6, hoverBackground: this.ctx.config.tokens?.track}, children: [{type: 'text', text: it.title ?? ''}, ...(it.detail ? [{type: 'text', text: it.detail, role: 'secondary', alignment: 'trailing'}] : [])]}); this.children.push(n); this._box_.add_child(n.actor); n.update(style); }

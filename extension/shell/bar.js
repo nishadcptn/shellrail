@@ -14,6 +14,7 @@ import {scaleFactor, scrollDelta} from './draw.js';
 import {SPECIAL} from './special.js';
 import {MusicBar} from './music.js';
 import {detailsFor} from './details.js';
+import {setOrientation} from './compat.js';
 
 const A = Clutter.ActorAlign;
 const NATIVE = new Set(['system', 'network', 'wifi', 'battery', 'bluetooth', 'audio', 'microphone', 'nowPlaying', 'calendar', 'disk', 'inputSource', 'privacy']);
@@ -33,7 +34,7 @@ const Strip = GObject.registerClass(class SbStrip extends St.Widget {
 export class WidgetView {
     constructor(bar, widget, group) {
         this.bar = bar; this.app = bar.app; this.widget = widget; this.group = group; this.hovered = false; this.opened = false; this._offs = []; this._listeners = new Set();
-        this.panel = new Panel({reactive: true, track_hover: true, can_focus: true, y_align: A.CENTER, accessible_name: widget.id}); this.actor = this.panel.actor; this.panel.content.orientation = Clutter.Orientation.HORIZONTAL; this.panel.content.y_align = A.CENTER;
+        this.panel = new Panel({reactive: true, track_hover: true, can_focus: true, y_align: A.CENTER, accessible_name: widget.id}); this.actor = this.panel.actor; setOrientation(this.panel.content, Clutter.Orientation.HORIZONTAL); this.panel.content.y_align = A.CENTER;
         const {config} = this.app; this.provider = NATIVE.has(widget.type) || ['script', 'provider'].includes(widget.type) ? this.app.hub.forWidget(widget) : null; this.providerType = this.provider?.config.type;
         this.ctx = {app: this.app, config, appearance: bar.appearance, inPopup: false, widget, transition: widget.transition, output: () => this.output(), states: () => this.states(), perform: a => this.app.perform(a, this), close: () => {}};
         if (widget.type === 'spacer') { this.actor.reactive = false; return; }
@@ -156,7 +157,7 @@ export class Bar {
             for (const w of widgets.filter(x => x.position === pos)) {
                 const g = groupFor(w, config.groups), box = this.sections.sections[section[pos]]; let view; try { view = new WidgetView(this, w, g); } catch (e) { console.error(`[shellrail] widget ${w.id}: ${e.message}\n${e.stack}`); continue; } this.views.push(view); view.actor.connect('notify::width', () => this.relayout());
                 if (!g) { run = null; this._divide(box); box.add_child(view.actor); continue; }
-                if (run?.name !== g) { this._divide(box); run = {name: g, panel: new Panel({y_align: A.CENTER}), views: []}; run.panel.content.orientation = Clutter.Orientation.HORIZONTAL; box.add_child(run.panel.actor); this.groups.push(run); } run.panel.content.add_child(view.actor); run.views.push(view); view.run = run;
+                if (run?.name !== g) { this._divide(box); run = {name: g, panel: new Panel({y_align: A.CENTER}), views: []}; setOrientation(run.panel.content, Clutter.Orientation.HORIZONTAL); box.add_child(run.panel.actor); this.groups.push(run); } run.panel.content.add_child(view.actor); run.views.push(view); view.run = run;
             }
         }
         this.more = new St.Button({label: '⋯', visible: false, can_focus: true, y_align: A.CENTER}); this.more.connect('clicked', () => this._showMore()); this.sections.sections[2].insert_child_at_index(this.more, 0); this._styleGroups();

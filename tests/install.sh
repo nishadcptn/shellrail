@@ -9,12 +9,12 @@ export HOME=$B/home XDG_RUNTIME_DIR=$B/run XDG_CONFIG_HOME=$B/config XDG_DATA_HO
 unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS XAUTHORITY
 if [ "$1" = --live ]; then get() { curl -fsSL https://shellrail.space/get.sh | sh -s -- "$@"; }
 else cp "$ROOT"/dist/* "$B/bad/"; echo x >> "$B/bad/shellrail.zip"; port=$((20000 + RANDOM % 20000)); (cd "$B" && ln -s "$ROOT/dist" good && exec python3 -I -m http.server -b 127.0.0.1 $port >/dev/null 2>&1) & web=$!; sleep 1; export U=http://127.0.0.1:$port SHELLRAIL_URL=http://127.0.0.1:$port/good; get() { sh "$ROOT/get.sh" "$@"; }; fi
-export -f get; printf '#!/bin/sh\necho GNOME Shell 48.2\n' > "$B/fake/gnome-shell"; chmod +x "$B/fake/gnome-shell"
+export -f get; printf '#!/bin/sh\necho GNOME Shell 45.2\n' > "$B/fake/gnome-shell"; chmod +x "$B/fake/gnome-shell"
 timeout -k 3 50 dbus-run-session -- bash -c '
   id=shellrail@nishadcptn.github.io; E=$XDG_DATA_HOME/gnome-shell/extensions/$id; l() { gsettings get org.gnome.shell enabled-extensions; }; gsettings set org.gnome.shell welcome-dialog-last-shown-version 99
   if [ -n "$U" ]; then
     echo "damaged:   $(SHELLRAIL_URL=$U/bad get 2>&1 | tail -1)  left behind: $(ls -A $XDG_DATA_HOME | wc -l)"; echo "offline:   $(SHELLRAIL_URL=http://127.0.0.1:1 get 2>&1 | tail -1)"
-    echo "GNOME 48:  $(PATH=$B/fake:$PATH get 2>&1 | tail -1)  left behind: $(ls -A $XDG_DATA_HOME | wc -l)"; echo "bad option: $(get --nope 2>&1)"; fi
+    echo "GNOME 45:  $(PATH=$B/fake:$PATH get 2>&1 | tail -1)  left behind: $(ls -A $XDG_DATA_HOME | wc -l)"; echo "bad option: $(get --nope 2>&1)"; fi
   gsettings set org.gnome.shell enabled-extensions "[\"ding@rastersoft.com\"]"; gsettings set org.gnome.shell disabled-extensions "[\"$id\"]"
   get; echo "list: $(l) disabled: $(gsettings get org.gnome.shell disabled-extensions)"; get | tail -1; echo "list after update: $(l)"
   gnome-shell --headless --unsafe-mode --no-x11 --virtual-monitor 1280x800 > $B/shell.log 2>&1 & p=$!

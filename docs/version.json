@@ -1,6 +1,25 @@
 {
   "releases": [
     {
+      "version": "0.12.0",
+      "notes": [
+        "Works on Ubuntu 24.04 to 26.10, with GNOME 46 to 51",
+        "The bar now starts even when other apps have used up the system’s file watchers",
+        "After an update, the bar reliably asks you to log out instead of offering the same update again"
+      ],
+      "gnome": [
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51"
+      ],
+      "size": 452336,
+      "sha256": "52098bce8e12169396b0f5c940f0e919a8b5c9e168793a4e42e95e8e2cee270b",
+      "url": "https://github.com/nishadcptn/shellrail/releases/download/v0.12.0/shellrail.zip"
+    },
+    {
       "version": "0.11.0",
       "notes": [
         "Keyboard shortcuts for search, music, focus mode, your meeting and more. Press Super+Shift+K to see them all",
